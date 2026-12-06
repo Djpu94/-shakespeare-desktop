@@ -1,4 +1,5 @@
 import { IpcCallError } from "../../lib/ipc-result.js";
+import { InvalidBinderMoveError } from "./binder-move.js";
 
 const SAFE_MESSAGES: Record<string, string> = {
   VALIDATION_ERROR: "Los datos del Binder no son válidos.",
@@ -11,6 +12,10 @@ const SAFE_MESSAGES: Record<string, string> = {
 };
 
 export function describeBinderError(error: unknown): string {
+  if (error instanceof InvalidBinderMoveError) {
+    return error.message;
+  }
+
   if (error instanceof IpcCallError) {
     return SAFE_MESSAGES[error.code] ?? "No se pudo completar la operación.";
   }

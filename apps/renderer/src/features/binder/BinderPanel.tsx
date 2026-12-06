@@ -7,8 +7,8 @@ import type {
 } from "@shakespeare/shared";
 import { describeBinderError } from "./binder-api.js";
 import { BinderDeleteDialog, BinderMoveDialog } from "./BinderDialogs.js";
+import { moveBinderNodeInList } from "./binder-move.js";
 import {
-  applyBinderMove,
   buildBinderTree,
   countBinderDescendants,
   flattenBinderTree,
@@ -16,7 +16,6 @@ import {
   getBinderChildren,
   getBinderSubtreeIds,
   isBinderDescendant,
-  isValidBinderMove,
   removeBinderSubtree,
   resolveBinderDrop,
 } from "./binder-tree.js";
@@ -551,13 +550,6 @@ export function BinderPanel({
       return false;
     }
 
-    if (!isValidBinderMove(nodes, nodeId, parentId, position)) {
-      setErrorMessage(
-        "Ese movimiento no es válido: solo las carpetas pueden contener elementos y una carpeta no puede moverse dentro de sí misma.",
-      );
-      return false;
-    }
-
     if (node.parentId === parentId && node.position === position) {
       announce("El elemento ya está en esa posición.");
       focusNode(node.id);
@@ -565,16 +557,18 @@ export function BinderPanel({
     }
 
     return runMutation(node.id, async () => {
-      const moved = unwrapIpcResult(
-        await api.moveBinderNode({ nodeId, parentId, position }),
-      );
-      onNodesChange(applyBinderMove(nodes, moved));
-      expandAncestors(moved.parentId);
-      focusNode(moved.id);
+      const result = await moveBinderNodeInList(api, nodes, {
+        nodeId,
+        parentId,
+        position,
+      });
+      onNodesChange(result.nodes);
+      expandAncestors(result.moved.parentId);
+      focusNode(result.moved.id);
       announce(
-        `«${moved.title}» se movió a ${getDestinationLabel(
+        `«${result.moved.title}» se movió a ${getDestinationLabel(
           nodes,
-          moved.parentId,
+          result.moved.parentId,
         )}.`,
       );
     });
