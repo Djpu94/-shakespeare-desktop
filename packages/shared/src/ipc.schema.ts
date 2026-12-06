@@ -3,6 +3,7 @@ import {
   BinderContentStringSchema,
   BinderNodeIdSchema,
   BinderNodeSchema,
+  NodeMetadataInputSchema,
   type BinderNode,
   type CreateBinderNodeInput,
   type MoveBinderNodeInput,
@@ -15,6 +16,13 @@ import {
   type Project,
   type UpdateProjectInput,
 } from "./project.schema.js";
+import {
+  DocumentSnapshotIdSchema,
+  type CreateAutomaticDocumentSnapshotInput,
+  type CreateManualDocumentSnapshotInput,
+  type DocumentSnapshot,
+  type DocumentSnapshotDetail,
+} from "./document-snapshot.schema.js";
 
 export const IPC_CHANNELS = {
   getAppHealth: "app:get-health",
@@ -29,6 +37,12 @@ export const IPC_CHANNELS = {
   deleteBinderNode: "binder-node:delete",
   moveBinderNode: "binder-node:move",
   flushBinderContent: "binder-node:flush-content",
+  flushBinderMetadata: "binder-node:flush-metadata",
+  createDocumentSnapshot: "document-snapshot:create",
+  createAutomaticDocumentSnapshot: "document-snapshot:create-automatic",
+  listDocumentSnapshots: "document-snapshot:list",
+  getDocumentSnapshot: "document-snapshot:get",
+  restoreDocumentSnapshot: "document-snapshot:restore",
 } as const;
 
 export const AppHealthRequestSchema = z.object({}).strict();
@@ -72,14 +86,29 @@ export const FlushBinderContentRequestSchema = z
     content: BinderContentStringSchema,
   })
   .strict();
+export const FlushBinderMetadataRequestSchema = z
+  .object({
+    nodeId: BinderNodeIdSchema,
+    metadata: NodeMetadataInputSchema,
+  })
+  .strict();
 export const ProjectListSchema = z.array(ProjectSchema);
 export const BinderNodeListSchema = z.array(BinderNodeSchema);
 export const VoidResponseSchema = z.void();
+export const DocumentSnapshotIdRequestSchema = z
+  .object({ snapshotId: DocumentSnapshotIdSchema })
+  .strict();
+export const DocumentSnapshotNodeRequestSchema = z
+  .object({ nodeId: BinderNodeIdSchema })
+  .strict();
 
 export type AppHealthResponse = z.infer<typeof AppHealthResponseSchema>;
 export type ApplicationError = z.infer<typeof ApplicationErrorSchema>;
 export type FlushBinderContentInput = z.infer<
   typeof FlushBinderContentRequestSchema
+>;
+export type FlushBinderMetadataInput = z.infer<
+  typeof FlushBinderMetadataRequestSchema
 >;
 
 export interface ShakespeareApi {
@@ -104,4 +133,18 @@ export interface ShakespeareApi {
    * pending document is persisted before the window is destroyed.
    */
   flushBinderContent(input: FlushBinderContentInput): IpcResult<BinderNode>;
+  /** Synchronous counterpart of `updateBinderNode` for inspector metadata on `beforeunload`. */
+  flushBinderMetadata(input: FlushBinderMetadataInput): IpcResult<BinderNode>;
+  createDocumentSnapshot(
+    input: CreateManualDocumentSnapshotInput,
+  ): Promise<IpcResult<DocumentSnapshot>>;
+  /** Resolves with `null` when nothing changed since the latest snapshot. */
+  createAutomaticDocumentSnapshot(
+    input: CreateAutomaticDocumentSnapshotInput,
+  ): Promise<IpcResult<DocumentSnapshot | null>>;
+  listDocumentSnapshots(nodeId: string): Promise<IpcResult<DocumentSnapshot[]>>;
+  getDocumentSnapshot(
+    snapshotId: string,
+  ): Promise<IpcResult<DocumentSnapshotDetail>>;
+  restoreDocumentSnapshot(snapshotId: string): Promise<IpcResult<BinderNode>>;
 }

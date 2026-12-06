@@ -21,9 +21,42 @@ export {
   BinderNodeSchema,
   CreateBinderNodeSchema,
   MoveBinderNodeSchema,
+  NodeMetadataInputSchema,
   NodeMetadataSchema,
   UpdateBinderNodeSchema,
 } from "./binder-node.schema.js";
+export {
+  DOCUMENT_LABEL_COLORS,
+  DOCUMENT_STATUSES,
+  DocumentLabelColorSchema,
+  DocumentMetadataSchema,
+  DocumentStatusSchema,
+  MAX_DOCUMENT_SYNOPSIS_LENGTH,
+} from "./document-metadata.schema.js";
+export type {
+  DocumentLabelColor,
+  DocumentMetadata,
+  DocumentStatus,
+} from "./document-metadata.schema.js";
+export {
+  CreateAutomaticDocumentSnapshotSchema,
+  CreateManualDocumentSnapshotSchema,
+  DocumentSnapshotDetailSchema,
+  DocumentSnapshotIdSchema,
+  DocumentSnapshotListSchema,
+  DocumentSnapshotNameSchema,
+  DocumentSnapshotSchema,
+  DocumentSnapshotTriggerSchema,
+  MAX_DOCUMENT_SNAPSHOTS_PER_NODE,
+  NullableDocumentSnapshotSchema,
+} from "./document-snapshot.schema.js";
+export type {
+  CreateAutomaticDocumentSnapshotInput,
+  CreateManualDocumentSnapshotInput,
+  DocumentSnapshot,
+  DocumentSnapshotDetail,
+  DocumentSnapshotTrigger,
+} from "./document-snapshot.schema.js";
 export type {
   BinderNode,
   BinderNodeKind,
@@ -37,8 +70,11 @@ export {
   ApplicationErrorSchema,
   BinderNodeListSchema,
   BinderNodeIdRequestSchema,
+  DocumentSnapshotIdRequestSchema,
+  DocumentSnapshotNodeRequestSchema,
   EmptyRequestSchema,
   FlushBinderContentRequestSchema,
+  FlushBinderMetadataRequestSchema,
   IpcResultSchema,
   IPC_CHANNELS,
   ProjectListSchema,
@@ -49,6 +85,7 @@ export type {
   AppHealthResponse,
   ApplicationError,
   FlushBinderContentInput,
+  FlushBinderMetadataInput,
   IpcResult,
   ShakespeareApi,
 } from "./ipc.schema.js";
