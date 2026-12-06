@@ -1870,6 +1870,15 @@ textarea {
   width: 1.25rem;
 }
 
+.outliner-cell-button,
+.outliner-cell-text {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .outliner-cell-button {
   border: 0;
   padding: 0;
