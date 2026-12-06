@@ -1737,6 +1737,172 @@ textarea {
   color: #786b59;
 }
 
+.outliner {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.5rem 2rem;
+  overflow: hidden;
+}
+
+.outliner-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.outliner-header h2 {
+  margin: 0;
+  color: #29251f;
+  font-family: Georgia, serif;
+  font-size: 1.5rem;
+  font-weight: 500;
+}
+
+.outliner-hint,
+.outliner-status,
+.outliner-empty {
+  margin: 0;
+  color: #786b59;
+  font-size: 0.85rem;
+}
+
+.outliner-error {
+  margin: 0;
+  border: 1px solid #c56b5b;
+  border-radius: 0.45rem;
+  padding: 0.5rem 0.75rem;
+  color: #7b2e21;
+  background: #fff0ed;
+  font-size: 0.9rem;
+}
+
+.outliner-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid #e2d8c6;
+  border-radius: 0.5rem;
+  background: #fffdf8;
+}
+
+.outliner-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 0.9rem;
+}
+
+.outliner-th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0;
+  border-bottom: 1px solid #e2d8c6;
+  text-align: left;
+  color: #786b59;
+  background: #f6f0e4;
+  font-weight: 500;
+}
+
+.outliner-sort {
+  width: 100%;
+  border: 0;
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.outliner-resizer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 6px;
+  cursor: col-resize;
+}
+
+.outliner-row {
+  border-bottom: 1px solid #efe7d8;
+}
+
+.outliner-row:focus-visible {
+  outline: 2px solid #8a6d3b;
+  outline-offset: -2px;
+}
+
+.outliner-td {
+  padding: 0.4rem 0.75rem;
+  vertical-align: middle;
+  color: #29251f;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.outliner-title-prefix {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.outliner-toggle {
+  width: 1.25rem;
+  border: 0;
+  padding: 0;
+  color: #786b59;
+  background: transparent;
+  cursor: pointer;
+}
+
+.outliner-toggle-spacer {
+  display: inline-block;
+  width: 1.25rem;
+}
+
+.outliner-cell-button {
+  border: 0;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: text;
+}
+
+.outliner-cell-input,
+.outliner-td select {
+  max-width: 100%;
+  border: 1px solid #c9b99a;
+  border-radius: 0.35rem;
+  padding: 0.2rem 0.4rem;
+  font: inherit;
+  background: #fff;
+}
+
+.outliner-open {
+  border: 1px solid #d9cfbf;
+  border-radius: 0.35rem;
+  padding: 0.15rem 0.5rem;
+  color: #5b4f3c;
+  background: #fff;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+@media (max-width: 720px) {
+  .outliner {
+    padding: 1rem;
+  }
+}
+
 .error-message {
   margin: 1rem 0 0;
   border: 1px solid #c56b5b;

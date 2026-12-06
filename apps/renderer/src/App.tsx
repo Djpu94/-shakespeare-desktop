@@ -24,10 +24,19 @@ import {
   useMatchMedia,
 } from "./features/inspector/index.js";
 import { CorkboardView } from "./features/corkboard/CorkboardView.js";
+import { OutlinerView } from "./features/outliner/OutlinerView.js";
+import { OutlinerColumnWidthStore } from "./features/outliner/outliner-model.js";
 import { SnapshotsPanel } from "./features/snapshots/SnapshotsPanel.js";
 import { getErrorMessage, unwrapIpcResult } from "./lib/ipc-result.js";
 
-type WorkspaceSection = "writing" | "characters" | "places" | "plot";
+type WorkspaceSection =
+  | "writing"
+  | "outliner"
+  | "characters"
+  | "places"
+  | "plot";
+
+const outlinerWidthStore = new OutlinerColumnWidthStore(window.localStorage);
 type DialogState =
   { kind: "mode-change"; mode: ProjectMode } | { kind: "assistant" };
 
@@ -712,6 +721,16 @@ export function App() {
                   >
                     Escritura
                   </button>
+                  <button
+                    aria-current={section === "outliner" ? "page" : undefined}
+                    className={
+                      section === "outliner" ? "nav-item is-active" : "nav-item"
+                    }
+                    type="button"
+                    onClick={() => void changeSection("outliner")}
+                  >
+                    Esquema
+                  </button>
                   {project.mode === "fiction" &&
                     fictionSections.map((item) => (
                       <button
@@ -867,6 +886,18 @@ export function App() {
                         </div>
                       </>
                     )
+                  ) : section === "outliner" ? (
+                    <OutlinerView
+                      api={window.shakespeare}
+                      nodes={nodes}
+                      onNodesChange={handleNodesChange}
+                      onOpenNode={(node) => {
+                        setSection("writing");
+                        void handleBinderSelection(node);
+                      }}
+                      projectId={project.id}
+                      widthStore={outlinerWidthStore}
+                    />
                   ) : (
                     <section className="coming-soon" aria-live="polite">
                       <p className="eyebrow">Organización de ficción</p>
