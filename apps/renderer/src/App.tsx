@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import type { BinderNode, Project, ProjectMode } from "@shakespeare/shared";
+import type {
+  BinderNode,
+  BinderSearchResult,
+  Project,
+  ProjectMode,
+} from "@shakespeare/shared";
 import {
   BinderPanel,
   ResizableSplitPane,
@@ -27,14 +32,11 @@ import { CorkboardView } from "./features/corkboard/CorkboardView.js";
 import { OutlinerView } from "./features/outliner/OutlinerView.js";
 import { OutlinerColumnWidthStore } from "./features/outliner/outliner-model.js";
 import { SnapshotsPanel } from "./features/snapshots/SnapshotsPanel.js";
+import { GlobalSearchOverlay } from "./features/search/GlobalSearchOverlay.js";
 import { getErrorMessage, unwrapIpcResult } from "./lib/ipc-result.js";
 
 type WorkspaceSection =
-  | "writing"
-  | "outliner"
-  | "characters"
-  | "places"
-  | "plot";
+  "writing" | "outliner" | "characters" | "places" | "plot";
 
 const outlinerWidthStore = new OutlinerColumnWidthStore(window.localStorage);
 type DialogState =
@@ -61,6 +63,7 @@ export function App() {
   const [project, setProject] = useState<Project | null>(null);
   const [nodes, setNodes] = useState<BinderNode[]>([]);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [scriveningsFolderId, setScriveningsFolderId] = useState<string | null>(
     null,
   );
@@ -256,6 +259,30 @@ export function App() {
     return () => window.removeEventListener("keydown", handleSaveShortcut);
   }, []);
 
+  useEffect(() => {
+    function handleSearchShortcut(event: KeyboardEvent): void {
+      const isSearch =
+        (event.ctrlKey || event.metaKey) &&
+        !event.altKey &&
+        !event.shiftKey &&
+        event.key.toLowerCase() === "k";
+      if (!isSearch || project === null) {
+        return;
+      }
+      event.preventDefault();
+      setIsSearchOpen(true);
+    }
+
+    window.addEventListener("keydown", handleSearchShortcut);
+    return () => window.removeEventListener("keydown", handleSearchShortcut);
+  }, [project]);
+
+  useEffect(() => {
+    if (project === null) {
+      setIsSearchOpen(false);
+    }
+  }, [project]);
+
   async function createProject(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorMessage(null);
@@ -370,6 +397,23 @@ export function App() {
       setErrorMessage(getErrorMessage(error));
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleSearchSelect(result: BinderSearchResult) {
+    setIsSearchOpen(false);
+    const node = nodes.find((candidate) => candidate.id === result.nodeId);
+    if (node === undefined) {
+      return;
+    }
+
+    await handleBinderSelection(node);
+    if (isDocumentKind(node.kind)) {
+      window.requestAnimationFrame(() => {
+        document
+          .querySelector<HTMLElement>(".editor-area [contenteditable='true']")
+          ?.focus();
+      });
     }
   }
 
@@ -513,6 +557,15 @@ export function App() {
         </p>
       )}
 
+      {project !== null && isSearchOpen && (
+        <GlobalSearchOverlay
+          api={window.shakespeare}
+          onClose={() => setIsSearchOpen(false)}
+          onSelect={(result) => void handleSearchSelect(result)}
+          projectId={project.id}
+        />
+      )}
+
       {project === null ? (
         <div className="projects-screen">
           <aside className="projects-sidebar" aria-label="Navegación">
@@ -636,6 +689,14 @@ export function App() {
               ← Todos los proyectos
             </button>
             <div className="toolbar-actions">
+              <button
+                className="secondary-button"
+                onClick={() => setIsSearchOpen(true)}
+                title="Búsqueda global (Ctrl/Cmd+K)"
+                type="button"
+              >
+                Buscar
+              </button>
               {inspectorNode !== null && section === "writing" && (
                 <button
                   aria-pressed={inspectorOpen}
@@ -846,7 +907,9 @@ export function App() {
                             key={selectedNode.id}
                             nodes={nodes}
                             onNodesChange={handleNodesChange}
-                            onOpenNode={(node) => void handleBinderSelection(node)}
+                            onOpenNode={(node) =>
+                              void handleBinderSelection(node)
+                            }
                             projectId={project.id}
                           />
                         </section>
