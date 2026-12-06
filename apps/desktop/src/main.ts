@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { ApplicationError } from "@shakespeare/domain";
 import {
   SqliteBinderNodeRepository,
+  SqliteDocumentSnapshotRepository,
   SqliteProjectRepository,
   openDatabase,
 } from "@shakespeare/infra";
@@ -14,12 +15,21 @@ import {
   BinderNodeListSchema,
   BinderNodeIdRequestSchema,
   BinderNodeSchema,
+  CreateAutomaticDocumentSnapshotSchema,
   CreateBinderNodeSchema,
+  CreateManualDocumentSnapshotSchema,
   CreateProjectSchema,
+  DocumentSnapshotDetailSchema,
+  DocumentSnapshotIdRequestSchema,
+  DocumentSnapshotListSchema,
+  DocumentSnapshotNodeRequestSchema,
+  DocumentSnapshotSchema,
   EmptyRequestSchema,
   FlushBinderContentRequestSchema,
+  FlushBinderMetadataRequestSchema,
   IPC_CHANNELS,
   MoveBinderNodeSchema,
+  NullableDocumentSnapshotSchema,
   ProjectListSchema,
   ProjectIdRequestSchema,
   ProjectSchema,
@@ -128,6 +138,7 @@ function handleSyncIpc<Request, Response>(
 function registerIpcHandlers(
   projectRepository: SqliteProjectRepository,
   binderNodeRepository: SqliteBinderNodeRepository,
+  snapshotRepository: SqliteDocumentSnapshotRepository,
 ): void {
   handleIpc(
     IPC_CHANNELS.getAppHealth,
@@ -201,6 +212,42 @@ function registerIpcHandlers(
     BinderNodeSchema,
     ({ nodeId, content }) => binderNodeRepository.update({ nodeId, content }),
   );
+  handleSyncIpc(
+    IPC_CHANNELS.flushBinderMetadata,
+    FlushBinderMetadataRequestSchema,
+    BinderNodeSchema,
+    ({ nodeId, metadata }) => binderNodeRepository.update({ nodeId, metadata }),
+  );
+  handleIpc(
+    IPC_CHANNELS.createDocumentSnapshot,
+    CreateManualDocumentSnapshotSchema,
+    DocumentSnapshotSchema,
+    (input) => snapshotRepository.createManual(input),
+  );
+  handleIpc(
+    IPC_CHANNELS.createAutomaticDocumentSnapshot,
+    CreateAutomaticDocumentSnapshotSchema,
+    NullableDocumentSnapshotSchema,
+    (input) => snapshotRepository.createAutomatic(input),
+  );
+  handleIpc(
+    IPC_CHANNELS.listDocumentSnapshots,
+    DocumentSnapshotNodeRequestSchema,
+    DocumentSnapshotListSchema,
+    ({ nodeId }) => snapshotRepository.list(nodeId),
+  );
+  handleIpc(
+    IPC_CHANNELS.getDocumentSnapshot,
+    DocumentSnapshotIdRequestSchema,
+    DocumentSnapshotDetailSchema,
+    ({ snapshotId }) => snapshotRepository.get(snapshotId),
+  );
+  handleIpc(
+    IPC_CHANNELS.restoreDocumentSnapshot,
+    DocumentSnapshotIdRequestSchema,
+    BinderNodeSchema,
+    ({ snapshotId }) => snapshotRepository.restore(snapshotId),
+  );
 }
 
 function createWindow(): void {
@@ -231,9 +278,11 @@ app
     const database = openDatabase(
       join(app.getPath("userData"), "shakespeare.db"),
     );
+    const binderNodeRepository = new SqliteBinderNodeRepository(database);
     registerIpcHandlers(
       new SqliteProjectRepository(database),
-      new SqliteBinderNodeRepository(database),
+      binderNodeRepository,
+      new SqliteDocumentSnapshotRepository(database, binderNodeRepository),
     );
     createWindow();
 

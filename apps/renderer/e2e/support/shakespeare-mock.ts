@@ -399,6 +399,25 @@ export async function installShakespeareMock(
           return ok({ ...node });
         },
 
+        flushBinderMetadata: (input: {
+          nodeId: string;
+          metadata: Record<string, unknown>;
+        }) =>
+          api.updateBinderNode({
+            nodeId: input.nodeId,
+            metadata: input.metadata,
+          }),
+
+        createDocumentSnapshot: async () =>
+          fail("INVALID_OPERATION", "Snapshots are not available in the e2e mock."),
+        createAutomaticDocumentSnapshot: async () =>
+          fail("INVALID_OPERATION", "Snapshots are not available in the e2e mock."),
+        listDocumentSnapshots: async () => ok([]),
+        getDocumentSnapshot: async () =>
+          fail("NOT_FOUND", "Snapshot was not found in the e2e mock."),
+        restoreDocumentSnapshot: async () =>
+          fail("INVALID_OPERATION", "Snapshots are not available in the e2e mock."),
+
         flushBinderContent: (input: { nodeId: string; content: string }) => {
           const state = readState();
           const node = state.nodes.find(

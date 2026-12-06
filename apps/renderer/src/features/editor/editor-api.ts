@@ -3,7 +3,10 @@ import { IpcCallError } from "../../lib/ipc-result.js";
 
 export type EditorApi = Pick<
   ShakespeareApi,
-  "updateBinderNode" | "flushBinderContent"
+  | "updateBinderNode"
+  | "flushBinderContent"
+  | "createAutomaticDocumentSnapshot"
+  | "restoreDocumentSnapshot"
 >;
 
 const SAFE_MESSAGES: Record<string, string> = {
