@@ -1,0 +1,148 @@
+import {
+  DOCUMENT_LABEL_COLORS,
+  DOCUMENT_STATUSES,
+  DocumentLabelColorSchema,
+  DocumentMetadataSchema,
+  DocumentStatusSchema,
+  MAX_DOCUMENT_SYNOPSIS_LENGTH,
+  createEmptyRichTextDocument,
+  isEmptyRichTextDocument,
+  parseRichTextContent,
+  serializeRichTextContent,
+  type BinderNode,
+  type DocumentLabelColor,
+  type DocumentStatus,
+  type RichTextDocument,
+} from "@shakespeare/shared";
+
+export type NodeMetadata = BinderNode["metadata"];
+
+export interface DocumentMetadataDraft {
+  synopsis: string;
+  status: DocumentStatus;
+  labelColor: DocumentLabelColor | null;
+  /** Serialized rich-text contract, or null when the notes are empty. */
+  notes: string | null;
+}
+
+export const DOCUMENT_STATUS_LABELS: Record<DocumentStatus, string> = {
+  draft: "Borrador",
+  revision: "Revisión",
+  final: "Final",
+};
+
+export const DOCUMENT_LABEL_COLOR_LABELS: Record<DocumentLabelColor, string> = {
+  red: "Rojo",
+  orange: "Naranja",
+  yellow: "Amarillo",
+  green: "Verde",
+  blue: "Azul",
+  purple: "Morado",
+  gray: "Gris",
+};
+
+export const DOCUMENT_STATUS_OPTIONS = DOCUMENT_STATUSES.map((value) => ({
+  value,
+  label: DOCUMENT_STATUS_LABELS[value],
+}));
+
+export const DOCUMENT_LABEL_COLOR_OPTIONS = DOCUMENT_LABEL_COLORS.map(
+  (value) => ({ value, label: DOCUMENT_LABEL_COLOR_LABELS[value] }),
+);
+
+const EMPTY_DRAFT: DocumentMetadataDraft = {
+  synopsis: "",
+  status: "draft",
+  labelColor: null,
+  notes: null,
+};
+
+function readField<T>(
+  parse: (
+    value: unknown,
+  ) => { success: true; data: T | undefined } | { success: false },
+  value: unknown,
+  fallback: T,
+): T {
+  if (value === undefined) {
+    return fallback;
+  }
+  const result = parse(value);
+  return result.success && result.data !== undefined ? result.data : fallback;
+}
+
+/**
+ * Reads the inspector fields one by one. A corrupt field falls back to its
+ * default without affecting the others.
+ */
+export function readDocumentMetadataDraft(
+  metadata: NodeMetadata,
+): DocumentMetadataDraft {
+  return {
+    synopsis: readField(
+      (value) => DocumentMetadataSchema.shape.synopsis.safeParse(value),
+      metadata.synopsis,
+      EMPTY_DRAFT.synopsis,
+    ),
+    status: readField(
+      (value) => DocumentStatusSchema.safeParse(value),
+      metadata.status,
+      EMPTY_DRAFT.status,
+    ),
+    labelColor: readField(
+      (value) => DocumentLabelColorSchema.nullable().safeParse(value),
+      metadata.labelColor,
+      EMPTY_DRAFT.labelColor,
+    ),
+    notes: readField(
+      (value) => DocumentMetadataSchema.shape.notes.safeParse(value),
+      metadata.notes,
+      EMPTY_DRAFT.notes,
+    ),
+  };
+}
+
+export function notesToDocument(notes: string | null): RichTextDocument {
+  return notes === null
+    ? createEmptyRichTextDocument()
+    : parseRichTextContent(notes);
+}
+
+export function documentToNotes(document: RichTextDocument): string | null {
+  return isEmptyRichTextDocument(document)
+    ? null
+    : serializeRichTextContent(document);
+}
+
+/**
+ * Merges the inspector fields into the node's existing metadata. Keys owned by
+ * other features are preserved because `updateBinderNode` replaces the whole
+ * object.
+ */
+export function buildDocumentMetadata(
+  baseMetadata: NodeMetadata,
+  draft: DocumentMetadataDraft,
+): NodeMetadata {
+  return {
+    ...baseMetadata,
+    synopsis: draft.synopsis,
+    status: draft.status,
+    labelColor: draft.labelColor,
+    notes: draft.notes,
+  };
+}
+
+/** Returns a Spanish user-facing message, or null when the draft is valid. */
+export function validateDocumentMetadataDraft(
+  draft: DocumentMetadataDraft,
+): string | null {
+  const result = DocumentMetadataSchema.safeParse(
+    buildDocumentMetadata({}, draft),
+  );
+  if (result.success) {
+    return null;
+  }
+  return result.error.issues[0]?.path[0] === "synopsis"
+    ? `La sinopsis no puede superar ${MAX_DOCUMENT_SYNOPSIS_LENGTH} caracteres.`
+    : "El estado, la etiqueta o las notas no tienen un formato válido.";
+}

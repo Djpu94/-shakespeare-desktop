@@ -16,6 +16,14 @@ import {
   useEditorWorkspace,
   type ScriveningsHandle,
 } from "./features/editor/index.js";
+import {
+  INSPECTOR_DEFAULT_WIDTH,
+  INSPECTOR_NARROW_QUERY,
+  InspectorPanel,
+  useInspectorMetadata,
+  useMatchMedia,
+} from "./features/inspector/index.js";
+import { SnapshotsPanel } from "./features/snapshots/SnapshotsPanel.js";
 import { getErrorMessage, unwrapIpcResult } from "./lib/ipc-result.js";
 
 type WorkspaceSection = "writing" | "characters" | "places" | "plot";
@@ -46,6 +54,9 @@ export function App() {
   const [scriveningsFolderId, setScriveningsFolderId] = useState<string | null>(
     null,
   );
+  const [scriveningsFocusedId, setScriveningsFocusedId] = useState<
+    string | null
+  >(null);
   const [createProjectOpen, setCreateProjectOpen] = useState(false);
   const [projectName, setProjectName] = useState("");
   const [newProjectMode, setNewProjectMode] = useState<ProjectMode>("simple");
@@ -87,6 +98,33 @@ export function App() {
     editor.activeNodeId === null
       ? null
       : (nodes.find((node) => node.id === editor.activeNodeId) ?? null);
+  const [inspectorOpen, setInspectorOpen] = useState(true);
+  const [inspectorWidth, setInspectorWidth] = useState(INSPECTOR_DEFAULT_WIDTH);
+  const narrowViewport = useMatchMedia(INSPECTOR_NARROW_QUERY);
+  // In Scrivenings the Inspector follows the last focused segment.
+  const focusedSegmentNode =
+    scriveningsFolderId === null
+      ? null
+      : (nodes.find((node) => node.id === scriveningsFocusedId) ?? null);
+  const scriveningsVisible =
+    scriveningsFolderId !== null && selectedNode?.id === scriveningsFolderId;
+  const inspectorNode =
+    section !== "writing"
+      ? null
+      : scriveningsVisible
+        ? focusedSegmentNode
+        : editor.document !== null
+          ? editorNode
+          : null;
+  const inspector = useInspectorMetadata({
+    api: window.shakespeare,
+    node: inspectorNode,
+    onNodeUpdated: (updated) => {
+      setNodes((current) =>
+        current.map((node) => (node.id === updated.id ? updated : node)),
+      );
+    },
+  });
   const selectedFolderChildCount =
     selectedNode?.kind === "folder"
       ? nodes.filter((node) => node.parentId === selectedNode.id).length
@@ -156,7 +194,8 @@ export function App() {
       const editorFlushed = editorRef.current.flushForClose();
       const scriveningsFlushed =
         scriveningsRef.current?.flushForClose() ?? true;
-      if (!editorFlushed || !scriveningsFlushed) {
+      const inspectorFlushed = inspector.session.flushForClose();
+      if (!editorFlushed || !scriveningsFlushed || !inspectorFlushed) {
         event.preventDefault();
         event.returnValue = "";
       }
@@ -166,7 +205,7 @@ export function App() {
       if (document.visibilityState !== "hidden") {
         return;
       }
-      void editorRef.current.saveNow();
+      void editorRef.current.flushPending();
       void scriveningsRef.current?.flush();
     }
 
@@ -176,7 +215,7 @@ export function App() {
       window.removeEventListener("beforeunload", handleBeforeUnload);
       document.removeEventListener("visibilitychange", flushHiddenDocument);
     };
-  }, []);
+  }, [inspector.session]);
 
   useEffect(() => {
     function handleSaveShortcut(event: KeyboardEvent): void {
@@ -190,7 +229,7 @@ export function App() {
       }
       event.preventDefault();
       if (scriveningsFolderIdRef.current !== null) {
-        void scriveningsRef.current?.flush();
+        void scriveningsRef.current?.saveExplicitly();
       } else {
         void editorRef.current.saveNow();
       }
@@ -396,6 +435,44 @@ export function App() {
     setScriveningsFolderId(null);
   }
 
+  const inspectorElement =
+    inspectorOpen &&
+    inspectorNode !== null &&
+    inspector.snapshot.nodeId === inspectorNode.id ? (
+      <InspectorPanel
+        narrow={narrowViewport}
+        node={inspectorNode}
+        onClose={() => setInspectorOpen(false)}
+        onMetadataChange={(patch) => inspector.session.updateDraft(patch)}
+        onNotesChange={(document) => inspector.session.updateNotes(document)}
+        onRetry={() => void inspector.session.flush()}
+        onSynopsisChange={(synopsis) =>
+          inspector.session.updateDraft({ synopsis })
+        }
+        onWidthChange={setInspectorWidth}
+        snapshot={inspector.snapshot}
+        snapshots={
+          scriveningsFolderId !== null ? (
+            <p className="inspector-muted">
+              Los snapshots se restauran desde un documento abierto. Sal de
+              Scrivenings para gestionar sus versiones.
+            </p>
+          ) : (
+            <SnapshotsPanel
+              api={window.shakespeare}
+              key={inspectorNode.id}
+              nodeId={inspectorNode.id}
+              onRestore={(snapshotId) => editor.restoreSnapshot(snapshotId)}
+              revision={editor.snapshotRevision}
+              snapshotError={editor.snapshotError}
+            />
+          )
+        }
+        width={inspectorWidth}
+        zoom={editorPreferences.zoom}
+      />
+    ) : null;
+
   const fictionSections: {
     id: Exclude<WorkspaceSection, "writing">;
     label: string;
@@ -408,22 +485,11 @@ export function App() {
   return (
     <main
       className={
-        project === null ? "app-shell" : "app-shell app-shell--workspace"
+        project === null
+          ? "app-shell app-shell--projects"
+          : "app-shell app-shell--workspace"
       }
     >
-      <header className="app-header">
-        <div>
-          <p className="eyebrow">Tu espacio de escritura</p>
-          <h1>Shakespeare</h1>
-        </div>
-        {project !== null && (
-          <div className="header-project">
-            <span>{project.name}</span>
-            <span className="mode-badge">{MODE_LABELS[project.mode]}</span>
-          </div>
-        )}
-      </header>
-
       {errorMessage !== null && (
         <p className="error-message" role="alert">
           {errorMessage}
@@ -431,91 +497,117 @@ export function App() {
       )}
 
       {project === null ? (
-        <section className="projects-home" aria-labelledby="projects-heading">
-          <div className="section-heading">
-            <div>
-              <h2 id="projects-heading">Tus proyectos</h2>
-              <p className="description">
-                Crea un espacio para escribir o vuelve a uno de tus proyectos.
+        <div className="projects-screen">
+          <aside className="projects-sidebar" aria-label="Navegación">
+            <h1 className="projects-brand">Shakespeare</h1>
+            <nav>
+              <p aria-current="page" className="projects-nav-item">
+                Proyectos
               </p>
-            </div>
-            <button
-              className="primary-button"
-              type="button"
-              onClick={() => setCreateProjectOpen((isOpen) => !isOpen)}
-            >
-              {createProjectOpen ? "Cancelar" : "Crear un proyecto"}
-            </button>
-          </div>
-
-          {createProjectOpen && (
-            <form className="project-form" onSubmit={createProject}>
-              <label>
-                Nombre del proyecto
-                <input
-                  autoFocus
-                  maxLength={200}
-                  required
-                  value={projectName}
-                  onChange={(event) => setProjectName(event.target.value)}
-                />
-              </label>
-              <label>
-                Modo de escritura
-                <select
-                  value={newProjectMode}
-                  onChange={(event) => {
-                    if (isProjectMode(event.target.value)) {
-                      setNewProjectMode(event.target.value);
-                    }
-                  }}
-                >
-                  <option value="simple">Simple — escritura esencial</option>
-                  <option value="fiction">
-                    Ficción — escritura y organización de historias
-                  </option>
-                </select>
-              </label>
+            </nav>
+          </aside>
+          <section className="projects-home" aria-labelledby="projects-heading">
+            <div className="section-heading">
+              <div>
+                <h2 id="projects-heading">Tus proyectos</h2>
+                <p className="description">
+                  Crea un espacio para escribir o vuelve a uno de tus proyectos.
+                </p>
+              </div>
               <button
                 className="primary-button"
-                disabled={saving}
-                type="submit"
+                type="button"
+                onClick={() => setCreateProjectOpen((isOpen) => !isOpen)}
               >
-                {saving ? "Creando…" : "Crear proyecto"}
+                {createProjectOpen ? "Cancelar" : "Crear un proyecto"}
               </button>
-            </form>
-          )}
+            </div>
 
-          {loading ? (
-            <p role="status">Cargando proyectos…</p>
-          ) : projects.length > 0 ? (
-            <ul className="project-list">
-              {projects.map((item) => (
-                <li className="project-card" key={item.id}>
-                  <div>
-                    <h3>{item.name}</h3>
-                    <span className="mode-badge">{MODE_LABELS[item.mode]}</span>
-                  </div>
-                  <button
-                    className="secondary-button"
-                    disabled={loading}
-                    type="button"
-                    onClick={() => void openProject(item)}
+            {createProjectOpen && (
+              <form className="project-form" onSubmit={createProject}>
+                <label>
+                  Nombre del proyecto
+                  <input
+                    autoFocus
+                    maxLength={200}
+                    required
+                    value={projectName}
+                    onChange={(event) => setProjectName(event.target.value)}
+                  />
+                </label>
+                <label>
+                  Modo de escritura
+                  <select
+                    value={newProjectMode}
+                    onChange={(event) => {
+                      if (isProjectMode(event.target.value)) {
+                        setNewProjectMode(event.target.value);
+                      }
+                    }}
                   >
-                    Abrir {item.name}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            !createProjectOpen &&
-            errorMessage === null && (
-              <p className="empty-state">
-                Todavía no tienes proyectos. Crea uno para empezar a escribir.
-              </p>
-            )
-          )}
-        </section>
+                    <option value="simple">Simple — escritura esencial</option>
+                    <option value="fiction">
+                      Ficción — escritura y organización de historias
+                    </option>
+                  </select>
+                </label>
+                <button
+                  className="primary-button"
+                  disabled={saving}
+                  type="submit"
+                >
+                  {saving ? "Creando…" : "Crear proyecto"}
+                </button>
+              </form>
+            )}
+
+            {loading ? (
+              <p role="status">Cargando proyectos…</p>
+            ) : projects.length > 0 ? (
+              <ul className="project-list">
+                {projects.map((item) => (
+                  <li className="project-card" key={item.id}>
+                    <span aria-hidden="true" className="project-cover">
+                      {item.name.charAt(0).toLocaleUpperCase("es")}
+                    </span>
+                    <div className="project-card-info">
+                      <h3>{item.name}</h3>
+                      <p className="project-card-meta">
+                        <span className="mode-badge">
+                          {MODE_LABELS[item.mode]}
+                        </span>
+                        <span>
+                          Modificado{" "}
+                          {new Date(item.updatedAt).toLocaleDateString("es", {
+                            day: "numeric",
+                            month: "short",
+                            year: "numeric",
+                          })}
+                        </span>
+                      </p>
+                    </div>
+                    <button
+                      aria-label={`Abrir ${item.name}`}
+                      className="secondary-button"
+                      disabled={loading}
+                      type="button"
+                      onClick={() => void openProject(item)}
+                    >
+                      Abrir
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              !createProjectOpen &&
+              errorMessage === null && (
+                <p className="empty-state">
+                  Todavía no tienes proyectos. Crea uno para empezar a escribir.
+                </p>
+              )
+            )}
+          </section>
+        </div>
       ) : (
         <section className="workspace" aria-label={`Proyecto ${project.name}`}>
           <div className="workspace-toolbar">
@@ -527,6 +619,16 @@ export function App() {
               ← Todos los proyectos
             </button>
             <div className="toolbar-actions">
+              {inspectorNode !== null && section === "writing" && (
+                <button
+                  aria-pressed={inspectorOpen}
+                  className="secondary-button"
+                  onClick={() => setInspectorOpen((open) => !open)}
+                  type="button"
+                >
+                  Inspector
+                </button>
+              )}
               {project.mode === "fiction" && (
                 <button
                   className="secondary-button"
@@ -585,6 +687,16 @@ export function App() {
             label="Ajustar el ancho del Binder"
             primary={
               <aside aria-label="Panel del proyecto" className="sidebar">
+                <div className="sidebar-project">
+                  <p className="sidebar-brand">Shakespeare</p>
+                  <p className="sidebar-project-name">
+                    <span className="sidebar-project-label">Proyecto:</span>{" "}
+                    {project.name}
+                  </p>
+                  <span className="mode-badge">
+                    {MODE_LABELS[project.mode]}
+                  </span>
+                </div>
                 <nav
                   className="section-nav"
                   aria-label="Secciones del proyecto"
@@ -633,116 +745,135 @@ export function App() {
             }
             primaryId="binder-panel"
             secondary={
-              <div className="editor-area">
-                {section === "writing" ? (
-                  selectedNode?.kind === "folder" ? (
-                    scriveningsFolderId === selectedNode.id ? (
-                      <ScriveningsPane
-                        api={window.shakespeare}
-                        folder={selectedNode}
-                        nodes={nodes}
-                        onClose={() => void closeScrivenings()}
-                        onNodeUpdated={handleEditorNodeUpdated}
-                        ref={scriveningsRef}
+              <div className="editor-workspace">
+                <div className="editor-area">
+                  {section === "writing" ? (
+                    selectedNode?.kind === "folder" ? (
+                      scriveningsFolderId === selectedNode.id ? (
+                        <ScriveningsPane
+                          api={window.shakespeare}
+                          focusedNodeId={scriveningsFocusedId}
+                          folder={selectedNode}
+                          nodes={nodes}
+                          onClose={() => void closeScrivenings()}
+                          onExplicitSave={(nodeIds) =>
+                            editor.recordExplicitSnapshots(nodeIds)
+                          }
+                          onFocusSegment={setScriveningsFocusedId}
+                          onNodeUpdated={handleEditorNodeUpdated}
+                          onToggleToolbar={() =>
+                            updateEditorPreferences({
+                              toolbarVisible: !editorPreferences.toolbarVisible,
+                            })
+                          }
+                          ref={scriveningsRef}
+                          toolbarVisible={editorPreferences.toolbarVisible}
+                          zoom={editorPreferences.zoom}
+                        />
+                      ) : (
+                        <section
+                          aria-labelledby="folder-overview-title"
+                          className="folder-overview"
+                        >
+                          <p className="eyebrow">Carpeta</p>
+                          <h2 id="folder-overview-title">
+                            {selectedNode.title}
+                          </h2>
+                          <p>
+                            Esta carpeta organiza el Binder y no se edita como
+                            un documento. Selecciona una escena, un documento o
+                            un elemento de investigación para abrirlo en el
+                            editor.
+                          </p>
+                          <dl className="folder-stats">
+                            <div>
+                              <dt>Elementos directos</dt>
+                              <dd>{selectedFolderChildCount}</dd>
+                            </div>
+                            <div>
+                              <dt>Descendientes</dt>
+                              <dd>{selectedFolderDescendantCount}</dd>
+                            </div>
+                            <div>
+                              <dt>Documentos en Scrivenings</dt>
+                              <dd>{selectedFolderDocumentCount}</dd>
+                            </div>
+                          </dl>
+                          <div className="folder-overview-actions">
+                            <button
+                              className="primary-button"
+                              disabled={selectedFolderDocumentCount === 0}
+                              onClick={() => void openScrivenings()}
+                              type="button"
+                            >
+                              Abrir Scrivenings
+                            </button>
+                            <p className="description">
+                              Lee y edita juntos los documentos de esta carpeta.
+                              Cada cambio se guarda en su documento original.
+                            </p>
+                          </div>
+                        </section>
+                      )
+                    ) : editorNode !== null && editor.document !== null ? (
+                      <EditorPanel
+                        autosave={editor.autosave}
+                        document={editor.document}
+                        initialCursor={editor.getCursor(editorNode.id)}
+                        key={editorNode.id}
+                        node={editorNode}
+                        onChange={editor.update}
+                        onContentError={editor.reportContentError}
+                        onCursorChange={(cursor) =>
+                          editor.setCursor(editorNode.id, cursor)
+                        }
+                        onRetry={() => void editor.retry()}
+                        onSaveNow={() => void editor.saveNow()}
+                        onToggleToolbar={() =>
+                          updateEditorPreferences({
+                            toolbarVisible: !editorPreferences.toolbarVisible,
+                          })
+                        }
+                        onZoomChange={(zoom) =>
+                          updateEditorPreferences({ zoom })
+                        }
+                        toolbarVisible={editorPreferences.toolbarVisible}
+                        workspaceError={editor.contentError}
                         zoom={editorPreferences.zoom}
                       />
                     ) : (
-                      <section
-                        aria-labelledby="folder-overview-title"
-                        className="folder-overview"
-                      >
-                        <p className="eyebrow">Carpeta</p>
-                        <h2 id="folder-overview-title">{selectedNode.title}</h2>
-                        <p>
-                          Esta carpeta organiza el Binder y no se edita como un
-                          documento. Selecciona una escena, un documento o un
-                          elemento de investigación para abrirlo en el editor.
-                        </p>
-                        <dl className="folder-stats">
-                          <div>
-                            <dt>Elementos directos</dt>
-                            <dd>{selectedFolderChildCount}</dd>
-                          </div>
-                          <div>
-                            <dt>Descendientes</dt>
-                            <dd>{selectedFolderDescendantCount}</dd>
-                          </div>
-                          <div>
-                            <dt>Documentos en Scrivenings</dt>
-                            <dd>{selectedFolderDocumentCount}</dd>
-                          </div>
-                        </dl>
-                        <div className="folder-overview-actions">
-                          <button
-                            className="primary-button"
-                            disabled={selectedFolderDocumentCount === 0}
-                            onClick={() => void openScrivenings()}
-                            type="button"
-                          >
-                            Abrir Scrivenings
-                          </button>
-                          <p className="description">
-                            Lee y edita juntos los documentos de esta carpeta.
-                            Cada cambio se guarda en su documento original.
+                      <>
+                        {editor.contentError !== null && (
+                          <p className="error-message" role="alert">
+                            {editor.contentError}
+                          </p>
+                        )}
+                        <div className="empty-editor">
+                          <h2>Tu manuscrito empieza aquí</h2>
+                          <p>
+                            Crea una carpeta, una escena o un documento desde el
+                            Binder para comenzar a escribir.
                           </p>
                         </div>
-                      </section>
+                      </>
                     )
-                  ) : editorNode !== null && editor.document !== null ? (
-                    <EditorPanel
-                      autosave={editor.autosave}
-                      document={editor.document}
-                      initialCursor={editor.getCursor(editorNode.id)}
-                      key={editorNode.id}
-                      node={editorNode}
-                      onChange={editor.update}
-                      onContentError={editor.reportContentError}
-                      onCursorChange={(cursor) =>
-                        editor.setCursor(editorNode.id, cursor)
-                      }
-                      onRetry={() => void editor.retry()}
-                      onSaveNow={() => void editor.saveNow()}
-                      onToggleToolbar={() =>
-                        updateEditorPreferences({
-                          toolbarVisible: !editorPreferences.toolbarVisible,
-                        })
-                      }
-                      onZoomChange={(zoom) => updateEditorPreferences({ zoom })}
-                      toolbarVisible={editorPreferences.toolbarVisible}
-                      workspaceError={editor.contentError}
-                      zoom={editorPreferences.zoom}
-                    />
                   ) : (
-                    <>
-                      {editor.contentError !== null && (
-                        <p className="error-message" role="alert">
-                          {editor.contentError}
-                        </p>
-                      )}
-                      <div className="empty-editor">
-                        <h2>Tu manuscrito empieza aquí</h2>
-                        <p>
-                          Crea una carpeta, una escena o un documento desde el
-                          Binder para comenzar a escribir.
-                        </p>
-                      </div>
-                    </>
-                  )
-                ) : (
-                  <section className="coming-soon" aria-live="polite">
-                    <p className="eyebrow">Organización de ficción</p>
-                    <h2>
-                      {
-                        fictionSections.find((item) => item.id === section)
-                          ?.label
-                      }
-                    </h2>
-                    <p>
-                      Esta sección estará disponible próximamente. Tu manuscrito
-                      y su contenido siguen intactos.
-                    </p>
-                  </section>
-                )}
+                    <section className="coming-soon" aria-live="polite">
+                      <p className="eyebrow">Organización de ficción</p>
+                      <h2>
+                        {
+                          fictionSections.find((item) => item.id === section)
+                            ?.label
+                        }
+                      </h2>
+                      <p>
+                        Esta sección estará disponible próximamente. Tu
+                        manuscrito y su contenido siguen intactos.
+                      </p>
+                    </section>
+                  )}
+                </div>
+                {inspectorElement}
               </div>
             }
           />
