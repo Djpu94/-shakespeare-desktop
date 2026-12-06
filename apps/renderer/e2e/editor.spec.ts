@@ -602,3 +602,23 @@ test("flushes Scrivenings before leaving the writing section", async ({
     "Escena A desde sección",
   );
 });
+
+test("Inspector starts collapsed in narrow windows and opens as an overlay on demand", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 800, height: 800 });
+  const seed = createSeed("Ventana estrecha", [
+    scene(1, "Escena A", 0, "Texto", null),
+  ]);
+  await installShakespeareMock(page, seed);
+  await openSeededProject(page, "Ventana estrecha");
+  await selectTreeItem(page, "Escena A");
+
+  const toggle = page.getByRole("button", { name: "Inspector", exact: true });
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator(".inspector")).toHaveCount(0);
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".inspector--overlay")).toBeVisible();
+});

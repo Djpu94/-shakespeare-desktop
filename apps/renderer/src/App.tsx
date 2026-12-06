@@ -108,9 +108,16 @@ export function App() {
     editor.activeNodeId === null
       ? null
       : (nodes.find((node) => node.id === editor.activeNodeId) ?? null);
-  const [inspectorOpen, setInspectorOpen] = useState(true);
+  const [inspectorOpen, setInspectorOpen] = useState(
+    () => !window.matchMedia(INSPECTOR_NARROW_QUERY).matches,
+  );
   const [inspectorWidth, setInspectorWidth] = useState(INSPECTOR_DEFAULT_WIDTH);
   const narrowViewport = useMatchMedia(INSPECTOR_NARROW_QUERY);
+  useEffect(() => {
+    if (narrowViewport) {
+      setInspectorOpen(false);
+    }
+  }, [narrowViewport]);
   // In Scrivenings the Inspector follows the last focused segment.
   const focusedSegmentNode =
     scriveningsFolderId === null
