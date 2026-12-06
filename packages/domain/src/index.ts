@@ -4,5 +4,6 @@ export type { SceneRepository } from "./scene-repository.js";
 export { ApplicationError } from "./application-error.js";
 export type { ApplicationErrorCode } from "./application-error.js";
 export type { BinderNodeRepository } from "./binder-node-repository.js";
+export type { BinderSearchRepository } from "./binder-search-repository.js";
 export type { DocumentSnapshotRepository } from "./document-snapshot-repository.js";
 export type { ProjectRepository } from "./project-repository.js";
