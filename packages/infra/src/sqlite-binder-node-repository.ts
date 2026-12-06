@@ -9,6 +9,7 @@ import type {
 } from "@shakespeare/shared";
 import type { BinderNodeRepository } from "@shakespeare/domain";
 import { ApplicationError } from "@shakespeare/domain";
+import { replaceBinderSearchEntry } from "./binder-search-index.js";
 
 interface BinderNodeRow {
   id: string;
@@ -79,7 +80,9 @@ export class SqliteBinderNodeRepository implements BinderNodeRepository {
           )
           .run(row);
 
-        return mapBinderNode(row);
+        const created = mapBinderNode(row);
+        replaceBinderSearchEntry(this.database, created);
+        return created;
       })
       .immediate();
   }
@@ -108,40 +111,45 @@ export class SqliteBinderNodeRepository implements BinderNodeRepository {
   }
 
   update(input: UpdateBinderNodeInput): BinderNode {
-    const current = this.findById(input.nodeId);
-    if (current === undefined) {
-      throw new ApplicationError("NOT_FOUND", "Binder node was not found.");
-    }
-    if (current.kind === "folder" && input.content != null) {
-      throw new ApplicationError(
-        "INVALID_OPERATION",
-        "Folders cannot contain document text.",
-      );
-    }
+    return this.database
+      .transaction(() => {
+        const current = this.findById(input.nodeId);
+        if (current === undefined) {
+          throw new ApplicationError("NOT_FOUND", "Binder node was not found.");
+        }
+        if (current.kind === "folder" && input.content != null) {
+          throw new ApplicationError(
+            "INVALID_OPERATION",
+            "Folders cannot contain document text.",
+          );
+        }
 
-    const updated = BinderNodeSchema.parse({
-      ...current,
-      ...(input.title === undefined ? {} : { title: input.title }),
-      ...(input.content === undefined ? {} : { content: input.content }),
-      ...(input.metadata === undefined ? {} : { metadata: input.metadata }),
-      updatedAt: new Date().toISOString(),
-    });
+        const updated = BinderNodeSchema.parse({
+          ...current,
+          ...(input.title === undefined ? {} : { title: input.title }),
+          ...(input.content === undefined ? {} : { content: input.content }),
+          ...(input.metadata === undefined ? {} : { metadata: input.metadata }),
+          updatedAt: new Date().toISOString(),
+        });
 
-    this.database
-      .prepare(
-        `UPDATE binder_nodes
-         SET title = ?, content = ?, metadata = ?, updated_at = ?
-         WHERE id = ?`,
-      )
-      .run(
-        updated.title,
-        updated.content,
-        JSON.stringify(updated.metadata),
-        updated.updatedAt,
-        updated.id,
-      );
+        this.database
+          .prepare(
+            `UPDATE binder_nodes
+           SET title = ?, content = ?, metadata = ?, updated_at = ?
+           WHERE id = ?`,
+          )
+          .run(
+            updated.title,
+            updated.content,
+            JSON.stringify(updated.metadata),
+            updated.updatedAt,
+            updated.id,
+          );
+        replaceBinderSearchEntry(this.database, updated);
 
-    return updated;
+        return updated;
+      })
+      .immediate();
   }
 
   delete(nodeId: string): void {
