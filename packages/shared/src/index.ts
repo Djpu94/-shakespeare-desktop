@@ -65,6 +65,19 @@ export type {
   UpdateBinderNodeInput,
 } from "./binder-node.schema.js";
 export {
+  BinderSearchRequestSchema,
+  BinderSearchResultListSchema,
+  BinderSearchResultSchema,
+  MAX_BINDER_SEARCH_QUERY_LENGTH,
+  MAX_BINDER_SEARCH_RESULTS,
+  SEARCH_HIGHLIGHT_END,
+  SEARCH_HIGHLIGHT_START,
+} from "./binder-search.schema.js";
+export type {
+  BinderSearchRequest,
+  BinderSearchResult,
+} from "./binder-search.schema.js";
+export {
   AppHealthRequestSchema,
   AppHealthResponseSchema,
   ApplicationErrorSchema,
