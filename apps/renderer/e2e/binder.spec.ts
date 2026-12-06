@@ -158,7 +158,7 @@ test("persists CRUD, reorder, drag and drop, and confirmed deletion across reloa
   await clickTreeItem(page, "Parte dos");
   await page.keyboard.press("Alt+ArrowUp");
   await expect(folderTwo).toHaveAttribute("aria-posinset", "1");
-  await expect(page.getByRole("status")).toContainText("se movió");
+  await expect(page.locator(".binder-status")).toContainText("se movió");
 
   await clickTreeItem(page, "Escena A");
   await page.keyboard.press("F2");

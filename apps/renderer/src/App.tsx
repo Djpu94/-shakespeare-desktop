@@ -23,6 +23,7 @@ import {
   useInspectorMetadata,
   useMatchMedia,
 } from "./features/inspector/index.js";
+import { CorkboardView } from "./features/corkboard/CorkboardView.js";
 import { SnapshotsPanel } from "./features/snapshots/SnapshotsPanel.js";
 import { getErrorMessage, unwrapIpcResult } from "./lib/ipc-result.js";
 
@@ -779,7 +780,7 @@ export function App() {
                           <h2 id="folder-overview-title">
                             {selectedNode.title}
                           </h2>
-                          <p>
+                          <p className="folder-overview-intro">
                             Esta carpeta organiza el Binder y no se edita como
                             un documento. Selecciona una escena, un documento o
                             un elemento de investigación para abrirlo en el
@@ -813,6 +814,15 @@ export function App() {
                               Cada cambio se guarda en su documento original.
                             </p>
                           </div>
+                          <CorkboardView
+                            api={window.shakespeare}
+                            folder={selectedNode}
+                            key={selectedNode.id}
+                            nodes={nodes}
+                            onNodesChange={handleNodesChange}
+                            onOpenNode={(node) => void handleBinderSelection(node)}
+                            projectId={project.id}
+                          />
                         </section>
                       )
                     ) : editorNode !== null && editor.document !== null ? (
