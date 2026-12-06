@@ -26,13 +26,15 @@ function scene(index: number, title: string, position: number): BinderNode {
   };
 }
 
-function seedProject(): { projects: Project[]; nodes: BinderNode[] } {
+function seedProject(
+  mode: Project["mode"] = "simple",
+): { projects: Project[]; nodes: BinderNode[] } {
   return {
     projects: [
       {
         id: PROJECT_ID,
         name: "Esquema",
-        mode: "simple",
+        mode,
         createdAt: TIMESTAMP,
         updatedAt: TIMESTAMP,
       },
@@ -88,6 +90,15 @@ test("Outliner reorders siblings with the keyboard and keeps order after reload"
   await expect
     .poll(() => rowOrder(page))
     .toEqual([FOLDER_ID, sceneId(2), sceneId(1)]);
+});
+
+test("Outliner is available in every project mode", async ({ page }) => {
+  await installShakespeareMock(page, seedProject("fiction"));
+  await openOutliner(page);
+
+  await expect
+    .poll(() => rowOrder(page))
+    .toEqual([FOLDER_ID, sceneId(1), sceneId(2)]);
 });
 
 test("Outliner title edits are reflected in the Binder", async ({ page }) => {
