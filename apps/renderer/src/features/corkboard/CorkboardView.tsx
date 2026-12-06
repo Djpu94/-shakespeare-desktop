@@ -8,13 +8,17 @@ import { getBinderChildren, resolveBinderDrop } from "../binder/binder-tree.js";
 import type { BinderDropPlacement } from "../binder/binder-tree.js";
 import { BINDER_KIND_LABELS, type BinderApi } from "../binder/binder-types.js";
 import {
+  InvalidDocumentFieldError,
+  MAX_BINDER_TITLE_LENGTH,
+  saveBinderTitle,
+} from "../inspector/inspector-commands.js";
+import {
   DOCUMENT_LABEL_COLOR_LABELS,
   DOCUMENT_STATUS_LABELS,
   readDocumentMetadataDraft,
 } from "../inspector/inspector-metadata.js";
 
 export const NEW_SCENE_TITLE = "Nueva escena";
-const MAX_TITLE_LENGTH = 200;
 
 const LABEL_COLOR_HEX: Record<string, string> = {
   red: "#c0392b",
@@ -93,7 +97,11 @@ export function CorkboardView({
     try {
       await operation();
     } catch (error) {
-      setErrorMessage(describeBinderError(error));
+      setErrorMessage(
+        error instanceof InvalidDocumentFieldError
+          ? error.message
+          : describeBinderError(error),
+      );
     } finally {
       pendingRef.current = false;
       setPending(false);
@@ -170,26 +178,13 @@ export function CorkboardView({
     if (editingIdRef.current !== node.id) {
       return;
     }
-    const title = editTitle.trim();
-    if (title === "") {
-      setErrorMessage("El título es obligatorio.");
-      return;
-    }
-    if (title.length > MAX_TITLE_LENGTH) {
-      setErrorMessage(
-        `El título no puede superar ${MAX_TITLE_LENGTH} caracteres.`,
-      );
-      return;
-    }
-    if (title === node.title) {
+    if (editTitle.trim() === node.title) {
       cancelEditing(node.id);
       return;
     }
 
     void runOperation(async () => {
-      const updated = unwrapIpcResult(
-        await api.updateBinderNode({ nodeId: node.id, title }),
-      );
+      const updated = await saveBinderTitle(api, node, editTitle);
       onNodesChange(
         nodes.map((candidate) =>
           candidate.id === updated.id ? updated : candidate,
@@ -360,7 +355,7 @@ export function CorkboardView({
                       aria-label="Título de la tarjeta"
                       autoFocus
                       className="corkboard-card-input"
-                      maxLength={MAX_TITLE_LENGTH}
+                      maxLength={MAX_BINDER_TITLE_LENGTH}
                       onBlur={() => commitTitle(node)}
                       onChange={(event) => setEditTitle(event.target.value)}
                       onKeyDown={(event) => {

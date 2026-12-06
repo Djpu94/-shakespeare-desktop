@@ -189,7 +189,7 @@ describe("CorkboardView", () => {
     );
   });
 
-  it("rejects an empty title without calling IPC", () => {
+  it("rejects an empty title without calling IPC", async () => {
     const api = createApi();
     renderBoard(api);
 
@@ -200,10 +200,10 @@ describe("CorkboardView", () => {
     fireEvent.change(input, { target: { value: "   " } });
     fireEvent.keyDown(input, { key: "Enter" });
 
-    expect(api.updateBinderNode).not.toHaveBeenCalled();
-    expect(screen.getByRole("alert").textContent).toBe(
+    expect((await screen.findByRole("alert")).textContent).toBe(
       "El título es obligatorio.",
     );
+    expect(api.updateBinderNode).not.toHaveBeenCalled();
   });
 
   it("cancels title edits on Escape", () => {
