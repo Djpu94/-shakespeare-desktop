@@ -273,11 +273,25 @@ export function NovelAssistantDialog({
                 </p>
 
                 {isPreviewStep ? (
-                  <NovelAssistantPreview
-                    issues={issues}
-                    preview={preview}
-                    onJump={(stepNumber) => void goToStep(stepNumber)}
-                  />
+                  <>
+                    <NovelAssistantPreview
+                      issues={issues}
+                      preview={preview}
+                      onJump={(stepNumber) => void goToStep(stepNumber)}
+                    />
+                    {!generated && (
+                      <NovelAssistantProposalCard
+                        busy={busy}
+                        canApply={canConfirm}
+                        nodeCount={
+                          preview === null ? 0 : countStructureNodes(preview)
+                        }
+                        onApply={() => void confirmGeneration()}
+                        onDiscard={() => void closeAssistant()}
+                        onEdit={() => void goToStep(PREVIEW_STEP - 1)}
+                      />
+                    )}
+                  </>
                 ) : (
                   stepKey !== undefined && (
                     <div className="novel-assistant-field">
@@ -362,30 +376,82 @@ export function NovelAssistantDialog({
                     Insertar como nota
                   </button>
                 )}
-                {isPreviewStep && !generated && (
+                {!(isPreviewStep && !generated) && (
                   <button
-                    className="primary-button"
-                    disabled={!canConfirm}
+                    className="secondary-button"
+                    disabled={busy}
                     type="button"
-                    onClick={() => void confirmGeneration()}
+                    onClick={() => void closeAssistant()}
                   >
-                    {busy ? "Creando…" : "Confirmar y crear estructura"}
+                    Cerrar
                   </button>
                 )}
-                <button
-                  className="secondary-button"
-                  disabled={busy}
-                  type="button"
-                  onClick={() => void closeAssistant()}
-                >
-                  {isPreviewStep && !generated ? "Cancelar" : "Cerrar"}
-                </button>
               </div>
             </footer>
           </>
         )}
       </section>
     </div>
+  );
+}
+
+interface NovelAssistantProposalCardProps {
+  busy: boolean;
+  canApply: boolean;
+  nodeCount: number;
+  onApply(): void;
+  onDiscard(): void;
+  onEdit(): void;
+}
+
+function countStructureNodes(node: NovelStructureNode): number {
+  return (
+    1 + node.children.reduce((total, child) => total + countStructureNodes(child), 0)
+  );
+}
+
+function NovelAssistantProposalCard({
+  busy,
+  canApply,
+  nodeCount,
+  onApply,
+  onDiscard,
+  onEdit,
+}: NovelAssistantProposalCardProps) {
+  return (
+    <section aria-labelledby="novel-assistant-proposal-title" className="proposal-card">
+      <h4 id="novel-assistant-proposal-title">Propuesta de estructura</h4>
+      <p className="proposal-card-scope">
+        Alcance: se crearán {nodeCount} nodos nuevos en el Binder. No se modifica
+        ningún nodo existente.
+      </p>
+      <div className="proposal-card-actions">
+        <button
+          className="primary-button"
+          disabled={!canApply}
+          type="button"
+          onClick={onApply}
+        >
+          {busy ? "Creando…" : "Aplicar"}
+        </button>
+        <button
+          className="secondary-button"
+          disabled={busy}
+          type="button"
+          onClick={onEdit}
+        >
+          Editar
+        </button>
+        <button
+          className="secondary-button"
+          disabled={busy}
+          type="button"
+          onClick={onDiscard}
+        >
+          Descartar
+        </button>
+      </div>
+    </section>
   );
 }
 

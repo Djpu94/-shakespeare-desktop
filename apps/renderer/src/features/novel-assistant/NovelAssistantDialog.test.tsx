@@ -152,7 +152,7 @@ describe("NovelAssistantDialog", () => {
       ),
     ).toBeTruthy();
     const confirm = screen.getByRole("button", {
-      name: "Confirmar y crear estructura",
+      name: "Aplicar",
     });
     expect((confirm as HTMLButtonElement).disabled).toBe(true);
     expect(api.previewNovelStructure).not.toHaveBeenCalled();
@@ -165,7 +165,7 @@ describe("NovelAssistantDialog", () => {
     const { onBinderChanged } = renderDialog();
 
     const confirm = await screen.findByRole("button", {
-      name: "Confirmar y crear estructura",
+      name: "Aplicar",
     });
     await waitFor(() =>
       expect((confirm as HTMLButtonElement).disabled).toBe(false),
@@ -181,13 +181,13 @@ describe("NovelAssistantDialog", () => {
     expect(onBinderChanged).toHaveBeenCalledTimes(1);
   });
 
-  it("cancels on the preview step without generating anything", async () => {
+  it("discards the proposal on the preview step without generating anything", async () => {
     const api = createApi(
       progress({ currentStep: 9, answers: completeAnswers }),
     );
     const { onClose } = renderDialog();
 
-    fireEvent.click(await screen.findByRole("button", { name: "Cancelar" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Descartar" }));
 
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
     expect(api.generateNovelStructure).not.toHaveBeenCalled();
