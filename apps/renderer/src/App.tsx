@@ -40,11 +40,19 @@ import { GlobalSearchOverlay } from "./features/search/GlobalSearchOverlay.js";
 import { NovelAssistantDialog } from "./features/novel-assistant/NovelAssistantDialog.js";
 import { CompilationDialog } from "./features/compilation/CompilationDialog.js";
 import { getErrorMessage, unwrapIpcResult } from "./lib/ipc-result.js";
+import {
+  ThemePreferenceStore,
+  applyThemePreference,
+  type ThemePreference,
+} from "./lib/theme-preference.js";
+import { ThemeSelect } from "./components/ThemeSelect.js";
+import { InlineAlert } from "./components/InlineAlert.js";
 
 type WorkspaceSection =
   "writing" | "outliner" | "characters" | "places" | "plot";
 
 const outlinerWidthStore = new OutlinerColumnWidthStore(window.localStorage);
+const themeStore = new ThemePreferenceStore(window.localStorage);
 type DialogState = { kind: "mode-change"; mode: ProjectMode };
 
 const MODE_LABELS: Record<ProjectMode, string> = {
@@ -63,11 +71,30 @@ function isProjectMode(value: string): value is ProjectMode {
   return value === "fiction" || value === "simple";
 }
 
+function sortProjectsByRecent(projects: Project[]): Project[] {
+  return [...projects].sort((left, right) =>
+    right.updatedAt.localeCompare(left.updatedAt),
+  );
+}
+
 export function App() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [project, setProject] = useState<Project | null>(null);
   const [nodes, setNodes] = useState<BinderNode[]>([]);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+  const [themePreference, setThemePreference] = useState<ThemePreference>(
+    () => themeStore.read(),
+  );
+  const [moreActionsOpen, setMoreActionsOpen] = useState(false);
+
+  useEffect(() => {
+    applyThemePreference(themePreference, document.documentElement);
+  }, [themePreference]);
+
+  function changeTheme(preference: ThemePreference): void {
+    themeStore.write(preference);
+    setThemePreference(preference);
+  }
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [scriveningsFolderId, setScriveningsFolderId] = useState<string | null>(
     null,
@@ -613,9 +640,7 @@ export function App() {
       }
     >
       {errorMessage !== null && (
-        <p className="error-message" role="alert">
-          {errorMessage}
-        </p>
+        <InlineAlert className="error-message" message={errorMessage} />
       )}
 
       {project !== null && isSearchOpen && (
@@ -645,13 +670,16 @@ export function App() {
                   Crea un espacio para escribir o vuelve a uno de tus proyectos.
                 </p>
               </div>
-              <button
-                className="primary-button"
-                type="button"
-                onClick={() => setCreateProjectOpen((isOpen) => !isOpen)}
-              >
-                {createProjectOpen ? "Cancelar" : "Crear un proyecto"}
-              </button>
+              <div className="section-heading-actions">
+                <ThemeSelect value={themePreference} onChange={changeTheme} />
+                <button
+                  className="primary-button"
+                  type="button"
+                  onClick={() => setCreateProjectOpen((isOpen) => !isOpen)}
+                >
+                  {createProjectOpen ? "Cancelar" : "Crear un proyecto"}
+                </button>
+              </div>
             </div>
 
             {createProjectOpen && (
@@ -696,8 +724,15 @@ export function App() {
               <p role="status">Cargando proyectos…</p>
             ) : projects.length > 0 ? (
               <ul className="project-list">
-                {projects.map((item) => (
-                  <li className="project-card" key={item.id}>
+                {sortProjectsByRecent(projects).map((item, index) => (
+                  <li
+                    className={
+                      index === 0
+                        ? "project-card project-card--featured"
+                        : "project-card"
+                    }
+                    key={item.id}
+                  >
                     <span aria-hidden="true" className="project-cover">
                       {item.name.charAt(0).toLocaleUpperCase("es")}
                     </span>
@@ -758,25 +793,6 @@ export function App() {
               >
                 Buscar
               </button>
-              {inspectorNode !== null && section === "writing" && (
-                <button
-                  aria-pressed={inspectorOpen}
-                  className="secondary-button"
-                  onClick={() => setInspectorOpen((open) => !open)}
-                  type="button"
-                >
-                  Inspector
-                </button>
-              )}
-              {project.mode === "fiction" && (
-                <button
-                  className="secondary-button"
-                  type="button"
-                  onClick={() => setIsNovelAssistantOpen(true)}
-                >
-                  Abrir asistente
-                </button>
-              )}
               <button
                 className="secondary-button"
                 type="button"
@@ -784,15 +800,65 @@ export function App() {
               >
                 Compilar
               </button>
-              <button
-                className="secondary-button"
-                type="button"
-                aria-expanded={settingsOpen}
-                onClick={() => setSettingsOpen((isOpen) => !isOpen)}
-              >
-                Ajustes
-              </button>
+              <div className="toolbar-menu">
+                <button
+                  aria-controls="workspace-more-actions"
+                  aria-expanded={moreActionsOpen}
+                  className="secondary-button"
+                  onClick={() => setMoreActionsOpen((isOpen) => !isOpen)}
+                  type="button"
+                >
+                  Más acciones
+                </button>
+                {moreActionsOpen && (
+                  <div
+                    aria-label="Más acciones"
+                    className="toolbar-menu-panel"
+                    id="workspace-more-actions"
+                    role="group"
+                  >
+                    {inspectorNode !== null && section === "writing" && (
+                      <button
+                        aria-pressed={inspectorOpen}
+                        className="secondary-button"
+                        onClick={() => setInspectorOpen((open) => !open)}
+                        type="button"
+                      >
+                        Inspector
+                      </button>
+                    )}
+                    {project.mode === "fiction" && (
+                      <button
+                        className="secondary-button"
+                        type="button"
+                        onClick={() => {
+                          setMoreActionsOpen(false);
+                          setIsNovelAssistantOpen(true);
+                        }}
+                      >
+                        Abrir asistente
+                      </button>
+                    )}
+                    <button
+                      className="secondary-button"
+                      type="button"
+                      aria-expanded={settingsOpen}
+                      onClick={() => {
+                        setMoreActionsOpen(false);
+                        setSettingsOpen((isOpen) => !isOpen);
+                      }}
+                    >
+                      Ajustes
+                    </button>
+                    <ThemeSelect
+                      value={themePreference}
+                      onChange={changeTheme}
+                    />
+                  </div>
+                )}
+              </div>
             </div>
+
           </div>
 
           {settingsOpen && (
@@ -1026,9 +1092,7 @@ export function App() {
                     ) : (
                       <>
                         {editor.contentError !== null && (
-                          <p className="error-message" role="alert">
-                            {editor.contentError}
-                          </p>
+                        <InlineAlert className="error-message" message={editor.contentError} />
                         )}
                         <div className="empty-editor">
                           <h2>Tu manuscrito empieza aquí</h2>

@@ -333,6 +333,126 @@ añadir el operador, sin solicitar ni guardar credenciales en el repositorio.
 
 ---
 
+## Prompt 14 — Rediseño UX/UI con Calm UI, Liquid UI y Agentic UX
+
+```text
+Rediseña la UX/UI de la aplicación de escritura (apps/renderer) aplicando los principios
+«Calm UI», «Liquid UI» contextual, «Agentic UX» transparente y «Local-first» descritos
+abajo. Prioriza claridad, jerarquía y reducción de carga cognitiva sobre efectos visuales.
+Conserva toda la funcionalidad existente, los atajos y los textos de accesibilidad.
+
+## Contexto del repositorio (respeta AGENTS.md y .claude/skills/project-context)
+
+- Stack: React 19, Vite, Tailwind CSS v4 (instalado, poco usado), estilos principales en
+  apps/renderer/src/styles.css con colores hardcodeados, TanStack Query, Zustand, Zod.
+- Shell y navegación: apps/renderer/src/App.tsx (portada de proyectos, barra del workspace,
+  ajustes del proyecto, navegación Escritura/Esquema).
+- Layout: apps/renderer/src/features/binder/WorkspaceLayout.tsx con ResizableSplitPane.
+- Vistas y componentes a rediseñar:
+  - binder/ (BinderPanel, BinderTree, BinderDialogs)
+  - editor/ (EditorPanel, EditorToolbar, FocusModeBar, RichTextEditor, ScriveningsPane)
+  - inspector/InspectorPanel.tsx
+  - corkboard/CorkboardView.tsx
+  - outliner/OutlinerView.tsx
+  - compilation/CompilationDialog.tsx
+  - search/GlobalSearchOverlay.tsx
+  - snapshots/SnapshotsPanel.tsx
+  - novel-assistant/NovelAssistantDialog.tsx
+- Reglas no negociables: no importes fs, better-sqlite3 ni tokens en el renderer; no
+  cambies contratos IPC ni la lógica de negocio; no añadas dependencias de runtime sin
+  necesidad justificada.
+
+## Principios a aplicar
+
+1. Calm UI
+   - Crea un sistema de tokens CSS (variables en :root y [data-theme]) para color, tipografía,
+     radios, espaciado y sombras. Sustituye los colores hardcodeados.
+   - Tipografía grande y legible para el texto del manuscrito, con interlineado cómodo y
+     ancho de línea limitado. Radios suaves y espaciado amplio.
+   - Alto contraste (mínimo WCAG AA, 4.5:1 en texto normal).
+   - Elimina ruido: menos bordes, menos colores de acento simultáneos y un solo CTA
+     primario por vista.
+   - Valores predeterminados visibles: opciones comunes a la vista, avanzadas plegadas.
+   - Añade modo oscuro con fondos profundos y un acento sobrio. Evita neón saturado en
+     superficies de texto.
+
+2. Navegación contextual (Liquid UI)
+   - Al seleccionar texto en el editor, muestra una barra flotante mínima junto a la
+     selección (negrita, cursiva, comentario, reescritura con IA). Reutiliza los comandos
+     de editor-commands.ts.
+   - Muestra herramientas just-in-time: el Inspector y las acciones de cada nodo aparecen
+     al enfocarlos o seleccionarlos, no como barras fijas.
+   - Reduce la dependencia de la barra superior: agrupa acciones secundarias en un menú
+     contextual y deja visibles solo Buscar, Compilar y el modo de escritura.
+
+3. Agentic UX y patrones de IA
+   - En NovelAssistantDialog y en cualquier sugerencia de IA, usa «Proposal Cards»: muestran
+     el resultado propuesto, el alcance (qué se modificará) y botones Aplicar / Descartar /
+     Editar.
+   - Añade «Confidence Indicators» discretos (etiqueta textual, no solo color) cuando la
+     salida sea generada.
+   - Toda acción del agente debe ser transparente y reversible: muestra qué cambió, y ofrece
+     deshacer o restaurar desde snapshots.
+   - No muestres sugerencias de IA sin que el usuario las pida; evita interrupciones.
+
+4. Local-first y ventanas
+   - Muestra el estado de guardado y de copia de seguridad de forma serena (un indicador en
+     la barra de estado, no modales).
+   - Paneles acoplables con tamaño y visibilidad recordados (usa el patrón existente de
+     localStorage en OutlinerColumnWidthStore). Evita diálogos superpuestos innecesarios;
+     prefiere paneles laterales.
+
+5. Composición visual
+   - Portada de proyectos en formato bento (tarjetas de tamaños distintos, con prioridad al
+     proyecto reciente).
+   - Corkboard y Outliner con cuadrícula uniforme, sin decoración.
+   - Liquid glass o translucidez solo en superficies flotantes (barra contextual, menús,
+     paneles de búsqueda), con fallback sólido cuando haya poca transparencia disponible.
+
+6. Movimiento con propósito
+   - Transiciones de 100–300 ms solo para cambios de estado (abrir panel, aparecer barra
+     contextual, guardado completado). Nunca para decorar.
+   - Respeta prefers-reduced-motion en todas las animaciones nuevas.
+   - Feedback inmediato en botones y en el guardado automático.
+
+7. Errores y estados
+   - Unifica los mensajes de error inline en un componente compartido con rol de alerta,
+     texto claro y acción de reintento cuando aplique. Mantén los mensajes existentes.
+   - Estados vacíos con una sola acción de siguiente paso.
+
+## Entregables y criterios de aceptación
+
+- Sistema de tokens y modo oscuro/claro (respetando prefers-color-scheme y un ajuste manual).
+- Rediseño de las vistas listadas, manteniendo rutas, props y comportamiento.
+- Accesibilidad: foco visible, navegación por teclado completa, aria-labels y roles
+  existentes preservados, contraste AA en ambos temas.
+- Sin cambios en packages/domain, packages/infra ni contratos de packages/shared.
+- Actualiza docs relacionados si describen la UI.
+
+## Validación
+
+- Ejecuta `pnpm typecheck`, `pnpm lint`, `pnpm format:check` y `pnpm test`. Corrige
+  regresiones en los tests existentes (*.test.tsx de corkboard, outliner, inspector,
+  snapshots, compilation, editor y search); actualiza solo los selectores que cambien por
+  diseño, sin debilitar aserciones.
+- Añade pruebas focalizadas solo para comportamiento nuevo: barra contextual aparece con
+  selección no vacía, Proposal Card aplica o descarta, y el tema persiste.
+- Verifica visualmente con `pnpm dev` en ambos temas y con prefers-reduced-motion activado.
+
+## Lo que NO debes hacer
+
+- No añadas efectos neón, animaciones de espectáculo ni tipografía que se deforme.
+- No ocultes acciones críticas (guardar, restaurar, eliminar) detrás de hover.
+- No muestres IA ni notificaciones sin petición explícita del usuario.
+- No conviertas la app a una arquitectura de componentes nueva si no es necesario; itera
+  sobre lo existente.
+
+Entrega un resumen de decisiones de diseño, capturas antes/después de las vistas
+principales y la lista de archivos modificados.
+```
+
+---
+
 ## Criterio para avanzar entre prompts
 
 Al terminar una feature:
