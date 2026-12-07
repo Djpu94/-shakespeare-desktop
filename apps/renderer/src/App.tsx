@@ -38,6 +38,7 @@ import { OutlinerColumnWidthStore } from "./features/outliner/outliner-model.js"
 import { SnapshotsPanel } from "./features/snapshots/SnapshotsPanel.js";
 import { GlobalSearchOverlay } from "./features/search/GlobalSearchOverlay.js";
 import { NovelAssistantDialog } from "./features/novel-assistant/NovelAssistantDialog.js";
+import { CompilationDialog } from "./features/compilation/CompilationDialog.js";
 import { getErrorMessage, unwrapIpcResult } from "./lib/ipc-result.js";
 
 type WorkspaceSection =
@@ -81,6 +82,7 @@ export function App() {
   const [settingsMode, setSettingsMode] = useState<ProjectMode>("simple");
   const [section, setSection] = useState<WorkspaceSection>("writing");
   const [isNovelAssistantOpen, setIsNovelAssistantOpen] = useState(false);
+  const [isCompilationOpen, setIsCompilationOpen] = useState(false);
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -381,6 +383,7 @@ export function App() {
       setScriveningsFolderId(null);
       setSettingsMode(persistedProject.mode);
       setIsNovelAssistantOpen(false);
+      setIsCompilationOpen(false);
       setSettingsOpen(false);
       setSection("writing");
 
@@ -777,6 +780,13 @@ export function App() {
               <button
                 className="secondary-button"
                 type="button"
+                onClick={() => setIsCompilationOpen(true)}
+              >
+                Compilar
+              </button>
+              <button
+                className="secondary-button"
+                type="button"
                 aria-expanded={settingsOpen}
                 onClick={() => setSettingsOpen((isOpen) => !isOpen)}
               >
@@ -1107,6 +1117,14 @@ export function App() {
           project={project}
           onBinderChanged={reloadBinderNodes}
           onClose={() => setIsNovelAssistantOpen(false)}
+        />
+      )}
+      {project !== null && isCompilationOpen && (
+        <CompilationDialog
+          key={project.id}
+          project={project}
+          nodes={nodes}
+          onClose={() => setIsCompilationOpen(false)}
         />
       )}
     </main>

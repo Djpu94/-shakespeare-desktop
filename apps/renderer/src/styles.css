@@ -2151,6 +2151,258 @@ dialog::backdrop {
   gap: 0.5rem;
 }
 
+.compilation-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #29251f80;
+}
+
+.compilation-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(60rem, calc(100% - 2rem));
+  max-height: calc(100vh - 2rem);
+  overflow: hidden;
+  border: 1px solid #d8cabc;
+  border-radius: 0.7rem;
+  color: #29251f;
+  background: #fffdfa;
+  outline: none;
+}
+
+.compilation-dialog__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid #e7ddd0;
+}
+
+.compilation-dialog__header h2 {
+  font-family: Georgia, serif;
+  font-size: 1.4rem;
+  font-weight: 500;
+}
+
+.compilation-dialog__header p {
+  margin-top: 0.2rem;
+  color: #625b52;
+  overflow-wrap: anywhere;
+}
+
+.compilation-dialog__form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.compilation-dialog__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.5rem;
+  min-height: 0;
+  padding: 1.5rem;
+  overflow-y: auto;
+}
+
+.compilation-dialog fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0.9rem 1rem;
+  border: 1px solid #e7ddd0;
+  border-radius: 0.5rem;
+}
+
+.compilation-dialog legend {
+  padding: 0 0.3rem;
+  font-weight: 600;
+}
+
+.compilation-dialog__settings {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.compilation-dialog__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.95rem;
+}
+
+.compilation-dialog__field input,
+.compilation-dialog__field select {
+  width: 100%;
+  padding: 0.55rem 0.6rem;
+  border: 1px solid #d8cabc;
+  border-radius: 0.4rem;
+  color: inherit;
+  font: inherit;
+  background: #ffffff;
+}
+
+.compilation-dialog__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  color: #625b52;
+  font-size: 0.9rem;
+}
+
+.compilation-dialog__toolbar > div {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.compilation-dialog__toolbar button {
+  min-height: 2rem;
+  padding: 0.3rem 0.7rem;
+  font-size: 0.85rem;
+}
+
+.compilation-dialog__tree {
+  max-height: 22rem;
+  margin: 0;
+  padding: 0.25rem;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid #efe7dc;
+  border-radius: 0.4rem;
+}
+
+.compilation-dialog__tree li {
+  padding: 0.2rem 0.35rem;
+}
+
+.compilation-dialog__tree label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.compilation-dialog__tree label:has(input:disabled) {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.compilation-dialog__preview {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid #e7ddd0;
+}
+
+.compilation-dialog__preview h3 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.compilation-dialog__preview p {
+  color: #625b52;
+  font-size: 0.9rem;
+}
+
+.compilation-dialog__preview ol {
+  max-height: 12rem;
+  margin: 0;
+  padding-left: 1.25rem;
+  overflow-y: auto;
+}
+
+.compilation-dialog__footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  padding: 1rem 1.5rem;
+  border-top: 1px solid #e7ddd0;
+  background: #faf6f0;
+}
+
+.compilation-dialog__status {
+  display: flex;
+  flex: 1 1 16rem;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+  font-size: 0.95rem;
+}
+
+.compilation-dialog__progress {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: #625b52;
+}
+
+.compilation-dialog__progress progress {
+  flex: 1;
+  min-width: 8rem;
+  accent-color: #594a3c;
+}
+
+.compilation-dialog__hint,
+.compilation-dialog__message {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.compilation-dialog__hint {
+  color: #625b52;
+}
+
+.compilation-dialog__message--error {
+  color: #9b2c2c;
+}
+
+.compilation-dialog__message--success {
+  color: #2f5d3a;
+}
+
+.compilation-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.compilation-dialog button:focus-visible,
+.compilation-dialog input:focus-visible,
+.compilation-dialog select:focus-visible,
+.compilation-dialog__tree input:focus-visible {
+  outline: 2px solid #8a6f4d;
+  outline-offset: 2px;
+}
+
+@media (max-width: 760px) {
+  .compilation-dialog__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .compilation-dialog__actions {
+    width: 100%;
+  }
+
+  .compilation-dialog__actions button {
+    flex: 1;
+  }
+}
+
 @media (max-width: 700px) {
   .projects-screen {
     grid-template-columns: 1fr;
