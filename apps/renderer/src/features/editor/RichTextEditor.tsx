@@ -5,10 +5,32 @@ import {
   useRef,
   useState,
 } from "react";
-import type { ClipboardEvent, DragEvent, KeyboardEvent } from "react";
+import type { Ref } from "react";
+import type { KeyboardEvent } from "react";
+import { CodeNode } from "@lexical/code";
+import { LexicalComposer } from "@lexical/react/LexicalComposer";
+import type { InitialConfigType } from "@lexical/react/LexicalComposer";
+import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
+import { ContentEditable } from "@lexical/react/LexicalContentEditable";
+import { LexicalErrorBoundary } from "@lexical/react/LexicalErrorBoundary";
+import { HistoryPlugin } from "@lexical/react/LexicalHistoryPlugin";
+import { ListPlugin } from "@lexical/react/LexicalListPlugin";
+import { OnChangePlugin } from "@lexical/react/LexicalOnChangePlugin";
+import { RichTextPlugin } from "@lexical/react/LexicalRichTextPlugin";
+import { ListItemNode, ListNode } from "@lexical/list";
+import { HeadingNode, QuoteNode } from "@lexical/rich-text";
+import {
+  COMMAND_PRIORITY_EDITOR,
+  DROP_COMMAND,
+  PASTE_COMMAND,
+  $getSelection,
+  $isRangeSelection,
+  type EditorState,
+} from "lexical";
 import type { RichTextDocument } from "@shakespeare/shared";
 import {
   RichTextContentError,
+  RichTextDocumentSchema,
   isEmptyRichTextDocument,
 } from "@shakespeare/shared";
 import type { EditorCommand } from "./editor-commands.js";
@@ -20,14 +42,14 @@ import type { EditorCursor } from "./cursor-position.js";
 import { clampEditorCursor } from "./cursor-position.js";
 import { markCurrentParagraph } from "./focus-paragraph.js";
 import {
-  applyEditorCommand,
-  captureEditorCursor,
-  getEditorFormattingState,
-  readRichTextDocumentFromElement,
-  renderRichTextDocument,
-  restoreEditorCursor,
-  type EditorFormattingState,
-} from "./rich-text-dom.js";
+  $applyEditorCommand,
+  $readEditorCursor,
+  $readFormattingState,
+  $readRichTextDraft,
+  $restoreEditorCursor,
+  $writeRichTextDocument,
+} from "./lexical-document.js";
+import type { EditorFormattingState } from "./rich-text-dom.js";
 
 export interface RichTextEditorHandle {
   focus(): void;
@@ -48,6 +70,17 @@ export interface RichTextEditorProps {
   onFormattingChange(state: EditorFormattingState): void;
   onContentError(message: string): void;
 }
+
+const EDITOR_NODES = [HeadingNode, QuoteNode, ListNode, ListItemNode, CodeNode];
+
+const EDITOR_THEME = {
+  code: "editor-code-block",
+  text: { underline: "editor-underline" },
+};
+
+/** Lexical's core keymap already applies these marks on Ctrl+B/I/U. */
+const CORE_HANDLED_COMMANDS: ReadonlySet<EditorCommand> =
+  new Set<EditorCommand>(["bold", "italic", "underline"]);
 
 function describeContentError(error: unknown): string {
   if (error instanceof RichTextContentError) {
@@ -76,139 +109,169 @@ function selectionInside(root: HTMLElement): boolean {
   );
 }
 
-/**
- * Local rich-text editor backed by the validated content contract. The DOM is
- * rendered from the contract (never from stored HTML) and every edit is parsed
- * back into a document before it reaches the autosave controller.
- */
-export const RichTextEditor = forwardRef<
-  RichTextEditorHandle,
-  RichTextEditorProps
->(function RichTextEditor(
-  {
-    documentId,
-    title,
-    initialDocument,
-    initialCursor,
-    zoom,
-    paragraphFocus = false,
-    describedBy,
-    ariaLabel,
+/** Inserts plain text, turning newlines into line breaks (paste and drop). */
+function $insertPlainText(text: string): void {
+  const selection = $getSelection();
+  if (!$isRangeSelection(selection)) {
+    return;
+  }
+  text.split(/\r?\n/).forEach((line, index) => {
+    if (index > 0) {
+      selection.insertLineBreak();
+    }
+    if (line.length > 0) {
+      selection.insertRawText(line);
+    }
+  });
+}
+
+interface RichTextEditorBodyProps extends RichTextEditorProps {
+  handleRef: Ref<RichTextEditorHandle>;
+}
+
+function RichTextEditorBody({
+  handleRef,
+  documentId,
+  title,
+  initialDocument,
+  initialCursor,
+  zoom,
+  paragraphFocus = false,
+  describedBy,
+  ariaLabel,
+  onChange,
+  onCursorChange,
+  onFormattingChange,
+  onContentError,
+}: RichTextEditorBodyProps) {
+  const [editor] = useLexicalComposerContext();
+  const [isEmpty, setIsEmpty] = useState(() =>
+    isEmptyRichTextDocument(initialDocument),
+  );
+  const pendingCursorRef = useRef<EditorCursor | null>(initialCursor);
+
+  const latestRef = useRef({
     onChange,
     onCursorChange,
     onFormattingChange,
     onContentError,
-  },
-  ref,
-) {
-  const surfaceRef = useRef<HTMLDivElement>(null);
-  const pendingCursorRef = useRef<EditorCursor | null>(initialCursor);
-  const [isEmpty, setIsEmpty] = useState(() =>
-    isEmptyRichTextDocument(initialDocument),
-  );
-
-  const onChangeRef = useRef(onChange);
-  const onCursorChangeRef = useRef(onCursorChange);
-  const onFormattingChangeRef = useRef(onFormattingChange);
-  const onContentErrorRef = useRef(onContentError);
-  const paragraphFocusRef = useRef(paragraphFocus);
-  onChangeRef.current = onChange;
-  onCursorChangeRef.current = onCursorChange;
-  onFormattingChangeRef.current = onFormattingChange;
-  onContentErrorRef.current = onContentError;
-  paragraphFocusRef.current = paragraphFocus;
+    paragraphFocus,
+  });
+  latestRef.current = {
+    onChange,
+    onCursorChange,
+    onFormattingChange,
+    onContentError,
+    paragraphFocus,
+  };
 
   useEffect(() => {
-    const root = surfaceRef.current;
+    const root = editor.getRootElement();
     if (root !== null) {
       markCurrentParagraph(root, paragraphFocus);
     }
-  }, [paragraphFocus]);
-
-  function emitDocument(root: HTMLElement): void {
-    try {
-      const document = readRichTextDocumentFromElement(root);
-      setIsEmpty(isEmptyRichTextDocument(document));
-      onChangeRef.current(document);
-    } catch (error) {
-      onContentErrorRef.current(describeContentError(error));
-    }
-
-    const cursor = captureEditorCursor(root);
-    if (cursor !== null) {
-      onCursorChangeRef.current(cursor);
-    }
-    onFormattingChangeRef.current(getEditorFormattingState(root));
-  }
+  }, [editor, paragraphFocus]);
 
   useEffect(() => {
-    const root = surfaceRef.current;
-    if (root === null) {
-      return;
-    }
-
-    root.replaceChildren(renderRichTextDocument(initialDocument));
-    setIsEmpty(isEmptyRichTextDocument(initialDocument));
-    pendingCursorRef.current =
+    // The component is keyed by document id; this effect runs once per mount.
+    const cursor =
       initialCursor === null
         ? null
         : clampEditorCursor(initialDocument, initialCursor);
-    if (pendingCursorRef.current !== null) {
-      // Keep the remembered caret ready for the next focus without stealing
-      // focus from the Binder. A later pointer click still wins.
-      restoreEditorCursor(root, pendingCursorRef.current);
+    pendingCursorRef.current = cursor;
+    if (cursor !== null) {
+      editor.update(() => $restoreEditorCursor(cursor), {
+        tag: "history-merge",
+      });
     }
-
-    return () => {
-      const selection = root.ownerDocument.getSelection();
-      if (selection !== null && root.contains(selection.anchorNode)) {
-        selection.removeAllRanges();
-      }
-    };
-    // The component is keyed by document id; this effect runs once per mount.
   }, []);
 
-  useEffect(() => {
-    function handleSelectionChange(): void {
-      const root = surfaceRef.current;
-      if (root === null || !selectionInside(root)) {
-        return;
-      }
-
-      markCurrentParagraph(root, paragraphFocusRef.current);
-      const cursor = captureEditorCursor(root);
-      if (cursor !== null && pendingCursorRef.current === null) {
-        onCursorChangeRef.current(cursor);
-      }
-      onFormattingChangeRef.current(getEditorFormattingState(root));
-    }
-
-    document.addEventListener("selectionchange", handleSelectionChange);
-    return () =>
-      document.removeEventListener("selectionchange", handleSelectionChange);
-  }, []);
-
-  useImperativeHandle(
-    ref,
-    () => ({
-      focus(): void {
-        surfaceRef.current?.focus();
-      },
-      applyCommand(command: EditorCommand): void {
-        const root = surfaceRef.current;
+  useEffect(
+    () =>
+      editor.registerUpdateListener(({ editorState }) => {
+        const root = editor.getRootElement();
         if (root === null) {
           return;
         }
-        root.focus();
-        applyEditorCommand(root, command);
-        emitDocument(root);
-      },
-    }),
-    [],
+        markCurrentParagraph(root, latestRef.current.paragraphFocus);
+        if (!selectionInside(root)) {
+          return;
+        }
+
+        const { cursor, formatting } = editorState.read(() => ({
+          cursor: $readEditorCursor(),
+          formatting: $readFormattingState(),
+        }));
+        if (cursor !== null && pendingCursorRef.current === null) {
+          latestRef.current.onCursorChange(cursor);
+        }
+        latestRef.current.onFormattingChange(formatting);
+      }),
+    [editor],
   );
 
+  useEffect(() => {
+    const removePaste = editor.registerCommand(
+      PASTE_COMMAND,
+      (event) => {
+        if (!(event instanceof ClipboardEvent)) {
+          return false;
+        }
+        event.preventDefault();
+        const text = event.clipboardData?.getData("text/plain") ?? "";
+        if (text.length > 0) {
+          $insertPlainText(text);
+        }
+        return true;
+      },
+      COMMAND_PRIORITY_EDITOR,
+    );
+    const removeDrop = editor.registerCommand(
+      DROP_COMMAND,
+      (event) => {
+        event.preventDefault();
+        const text = event.dataTransfer?.getData("text/plain") ?? "";
+        if (text.length > 0) {
+          $insertPlainText(text);
+        }
+        return true;
+      },
+      COMMAND_PRIORITY_EDITOR,
+    );
+    return () => {
+      removePaste();
+      removeDrop();
+    };
+  }, [editor]);
+
+  useImperativeHandle(
+    handleRef,
+    () => ({
+      focus(): void {
+        editor.focus();
+      },
+      applyCommand(command: EditorCommand): void {
+        editor.focus();
+        editor.update(() => $applyEditorCommand(command));
+      },
+    }),
+    [editor],
+  );
+
+  function emitDocument(editorState: EditorState): void {
+    try {
+      const document = RichTextDocumentSchema.parse(
+        editorState.read(() => $readRichTextDraft()),
+      );
+      setIsEmpty(isEmptyRichTextDocument(document));
+      latestRef.current.onChange(document);
+    } catch (error) {
+      latestRef.current.onContentError(describeContentError(error));
+    }
+  }
+
   function handleFocus(): void {
-    const root = surfaceRef.current;
+    const root = editor.getRootElement();
     if (root === null || selectionInside(root)) {
       pendingCursorRef.current = null;
       return;
@@ -216,17 +279,18 @@ export const RichTextEditor = forwardRef<
 
     const cursor = pendingCursorRef.current;
     if (cursor !== null) {
-      restoreEditorCursor(root, cursor);
       pendingCursorRef.current = null;
+      editor.update(() => $restoreEditorCursor(cursor), {
+        tag: "history-merge",
+      });
     }
   }
 
-  function handleInput(): void {
-    const root = surfaceRef.current;
-    if (root === null) {
-      return;
+  function handleBlur(): void {
+    const cursor = editor.getEditorState().read(() => $readEditorCursor());
+    if (cursor !== null) {
+      latestRef.current.onCursorChange(cursor);
     }
-    emitDocument(root);
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
@@ -238,89 +302,77 @@ export const RichTextEditor = forwardRef<
       shiftKey: event.shiftKey,
       isComposing: event.nativeEvent.isComposing,
     });
-
-    if (command !== null) {
-      event.preventDefault();
-      applyEditorCommand(event.currentTarget, command);
-      emitDocument(event.currentTarget);
+    if (command === null || CORE_HANDLED_COMMANDS.has(command)) {
       return;
     }
 
-    if (event.key === "Enter" && !event.shiftKey) {
-      const selection = event.currentTarget.ownerDocument.getSelection();
-      const anchor = selection?.anchorNode ?? null;
-      const insidePre =
-        anchor !== null &&
-        (anchor instanceof Element
-          ? anchor.closest("pre")
-          : anchor.parentElement?.closest("pre")) !== null;
-      if (insidePre) {
-        return;
-      }
-
-      event.preventDefault();
-      event.currentTarget.ownerDocument.execCommand("insertParagraph", false);
-      emitDocument(event.currentTarget);
-    }
-  }
-
-  function handlePaste(event: ClipboardEvent<HTMLDivElement>): void {
     event.preventDefault();
-    const text = event.clipboardData.getData("text/plain");
-    if (text.length === 0) {
-      return;
-    }
-    event.currentTarget.ownerDocument.execCommand("insertText", false, text);
-    emitDocument(event.currentTarget);
-  }
-
-  function handleDrop(event: DragEvent<HTMLDivElement>): void {
-    const text = event.dataTransfer.getData("text/plain");
-    event.preventDefault();
-    if (text.length === 0) {
-      return;
-    }
-    event.currentTarget.ownerDocument.execCommand("insertText", false, text);
-    emitDocument(event.currentTarget);
-  }
-
-  function handleBlur(): void {
-    const root = surfaceRef.current;
-    if (root === null) {
-      return;
-    }
-    const cursor = captureEditorCursor(root);
-    if (cursor !== null) {
-      onCursorChangeRef.current(cursor);
-    }
+    editor.update(() => $applyEditorCommand(command));
   }
 
   return (
-    <div
-      aria-describedby={describedBy}
-      aria-keyshortcuts={EDITOR_COMMAND_DEFINITIONS.map(
-        (definition) => definition.ariaKeyShortcut,
-      ).join(" ")}
-      aria-label={ariaLabel ?? `Contenido de ${title}`}
-      aria-multiline="true"
-      autoCapitalize="sentences"
-      className="editor-surface"
-      contentEditable
-      data-document-id={documentId}
-      data-empty={isEmpty}
-      data-placeholder="Empieza a escribir aquí…"
-      onBlur={handleBlur}
-      onDrop={handleDrop}
-      onFocus={handleFocus}
-      onInput={handleInput}
-      onKeyDown={handleKeyDown}
-      onPaste={handlePaste}
-      ref={surfaceRef}
-      role="textbox"
-      spellCheck
-      style={{ fontSize: `${zoom}%` }}
-      suppressContentEditableWarning
-      tabIndex={0}
-    />
+    <>
+      <RichTextPlugin
+        contentEditable={
+          <ContentEditable
+            aria-describedby={describedBy}
+            aria-keyshortcuts={EDITOR_COMMAND_DEFINITIONS.map(
+              (definition) => definition.ariaKeyShortcut,
+            ).join(" ")}
+            aria-label={ariaLabel ?? `Contenido de ${title}`}
+            aria-multiline="true"
+            autoCapitalize="sentences"
+            className="editor-surface"
+            data-document-id={documentId}
+            data-empty={isEmpty}
+            data-placeholder="Empieza a escribir aquí…"
+            onBlur={handleBlur}
+            onFocus={handleFocus}
+            onKeyDown={handleKeyDown}
+            spellCheck
+            style={{ fontSize: `${zoom}%` }}
+          />
+        }
+        ErrorBoundary={LexicalErrorBoundary}
+      />
+      <HistoryPlugin />
+      <ListPlugin />
+      <OnChangePlugin
+        ignoreSelectionChange
+        onChange={(editorState: EditorState) => emitDocument(editorState)}
+      />
+    </>
+  );
+}
+
+/**
+ * Rich-text editor backed by Lexical. The editor state is converted to and from
+ * the validated content contract: every edit is parsed back into a
+ * RichTextDocument before it reaches the autosave controller.
+ */
+export const RichTextEditor = forwardRef<
+  RichTextEditorHandle,
+  RichTextEditorProps
+>(function RichTextEditor(props, ref) {
+  const onContentErrorRef = useRef(props.onContentError);
+  onContentErrorRef.current = props.onContentError;
+
+  const [initialConfig] = useState<InitialConfigType>(() => ({
+    namespace: "shakespeare-rich-text",
+    nodes: EDITOR_NODES,
+    editable: true,
+    theme: EDITOR_THEME,
+    editorState: () => {
+      $writeRichTextDocument(props.initialDocument);
+    },
+    onError: (error: Error) => {
+      onContentErrorRef.current(describeContentError(error));
+    },
+  }));
+
+  return (
+    <LexicalComposer initialConfig={initialConfig}>
+      <RichTextEditorBody {...props} handleRef={ref} />
+    </LexicalComposer>
   );
 });

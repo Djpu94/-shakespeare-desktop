@@ -387,7 +387,7 @@ test("exposes formatting shortcuts and persists per-project zoom and toolbar pre
   await page.keyboard.press("Control+i");
   await page.keyboard.press("Control+u");
   await expect(surfaceA.locator("em, i")).toHaveCount(1);
-  await expect(surfaceA.locator("u")).toHaveCount(1);
+  await expect(surfaceA.locator(".editor-underline")).toHaveCount(1);
 
   await selectTreeItem(page, "Escena B");
   const surfaceB = editorSurface(page, "Escena B");
@@ -415,7 +415,9 @@ test("exposes formatting shortcuts and persists per-project zoom and toolbar pre
   await surfaceE.click();
   await page.keyboard.type("const x = 1;");
   await page.keyboard.press("Control+Shift+E");
-  await expect(surfaceE.locator("pre")).toContainText("const x = 1;");
+  await expect(surfaceE.locator(".editor-code-block")).toContainText(
+    "const x = 1;",
+  );
   await expect(saveStatus(page)).toContainText(
     /Cambios sin guardar|Guardando…/,
   );
