@@ -6,6 +6,7 @@ import type {
   DocumentStatus,
 } from "@shakespeare/shared";
 import { describeBinderError } from "../binder/binder-api.js";
+import { InlineAlert } from "../../components/InlineAlert.js";
 import { moveBinderNodeInList } from "../binder/binder-move.js";
 import type { BinderApi } from "../binder/binder-types.js";
 import {
@@ -553,9 +554,7 @@ export function OutlinerView({
       </header>
 
       {errorMessage !== null && (
-        <p role="alert" className="outliner-error">
-          {errorMessage}
-        </p>
+        <InlineAlert className="outliner-error" message={errorMessage} />
       )}
       <p role="status" aria-live="polite" className="outliner-status">
         {pending ? "Guardando…" : announcement}

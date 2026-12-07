@@ -136,8 +136,8 @@ export function useEditorWorkspace({
   }));
 
   const controllerRef = useRef<AutosaveController | null>(null);
-  if (controllerRef.current === null) {
-    controllerRef.current = new AutosaveController({
+  const createController = (): AutosaveController =>
+    new AutosaveController({
       save: async ({ nodeId, content }) => {
         const updated = unwrapIpcResult(
           await apiRef.current.updateBinderNode({ nodeId, content }),
@@ -154,14 +154,19 @@ export function useEditorWorkspace({
       describeError: describeEditorError,
       onStateChange: setAutosave,
     });
+  if (controllerRef.current === null) {
+    controllerRef.current = createController();
   }
 
-  useEffect(
-    () => () => {
+  // StrictMode runs effects twice on mount. A disposed controller can't be
+  // reused, so each mount gets a fresh one and the cleanup releases it.
+  useEffect(() => {
+    controllerRef.current ??= createController();
+    return () => {
       controllerRef.current?.dispose();
-    },
-    [],
-  );
+      controllerRef.current = null;
+    };
+  }, []);
 
   function enqueueTransition(
     operation: () => Promise<boolean>,

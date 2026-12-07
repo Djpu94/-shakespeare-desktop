@@ -14,6 +14,7 @@ import {
   getEditorShortcutHelp,
   type EditorCommand,
 } from "./editor-commands.js";
+import { InlineAlert } from "../../components/InlineAlert.js";
 import { EditorToolbar } from "./EditorToolbar.js";
 import {
   areFormattingStatesEqual,
@@ -238,9 +239,7 @@ export const ScriveningsPane = forwardRef<
       )}
 
       {planResult.error !== null && (
-        <div className="editor-error" role="alert">
-          <p>{planResult.error}</p>
-        </div>
+        <InlineAlert className="editor-error" message={planResult.error} />
       )}
 
       {plan !== null && (
