@@ -32,6 +32,7 @@ describe("migrateDatabase", () => {
       { version: 2, name: "create-projects-and-binder" },
       { version: 3, name: "create-document-snapshots" },
       { version: 4, name: "create-binder-search-index" },
+      { version: 5, name: "create-novel-assistant-progress" },
     ]);
     expect(new SqliteSceneRepository(database).findById("scene-1")).toEqual({
       id: "scene-1",
@@ -92,7 +93,13 @@ describe("migrateDatabase", () => {
       database
         .prepare("SELECT version FROM schema_migrations ORDER BY version")
         .all(),
-    ).toEqual([{ version: 1 }, { version: 2 }, { version: 3 }, { version: 4 }]);
+    ).toEqual([
+      { version: 1 },
+      { version: 2 },
+      { version: 3 },
+      { version: 4 },
+      { version: 5 },
+    ]);
     expect(
       database.prepare("SELECT id, title, synopsis FROM scenes").all(),
     ).toEqual([{ id: "scene-existing", title: "Existing", synopsis: "Kept" }]);
