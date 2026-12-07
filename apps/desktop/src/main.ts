@@ -6,6 +6,7 @@ import {
   SqliteBinderNodeRepository,
   SqliteBinderSearchRepository,
   SqliteDocumentSnapshotRepository,
+  SqliteNovelAssistantRepository,
   SqliteProjectRepository,
   openDatabase,
 } from "@shakespeare/infra";
@@ -30,17 +31,25 @@ import {
   EmptyRequestSchema,
   FlushBinderContentRequestSchema,
   FlushBinderMetadataRequestSchema,
+  GenerateNovelStructureRequestSchema,
+  GetNovelAssistantRequestSchema,
   IPC_CHANNELS,
   MoveBinderNodeSchema,
+  NovelAssistantProgressSchema,
+  NovelStructureGenerationResultSchema,
+  NovelStructureNodeSchema,
   NullableDocumentSnapshotSchema,
+  PreviewNovelStructureRequestSchema,
   ProjectListSchema,
   ProjectIdRequestSchema,
   ProjectSchema,
+  SaveNovelAssistantRequestSchema,
   UpdateBinderNodeSchema,
   UpdateProjectSchema,
   VoidResponseSchema,
 } from "@shakespeare/shared";
 import type { IpcResult } from "@shakespeare/shared";
+import { planNovelStructure } from "@shakespeare/domain";
 
 const currentDirectory = dirname(fileURLToPath(import.meta.url));
 
@@ -143,6 +152,7 @@ function registerIpcHandlers(
   binderNodeRepository: SqliteBinderNodeRepository,
   snapshotRepository: SqliteDocumentSnapshotRepository,
   searchRepository: SqliteBinderSearchRepository,
+  novelAssistantRepository: SqliteNovelAssistantRepository,
 ): void {
   handleIpc(
     IPC_CHANNELS.getAppHealth,
@@ -258,6 +268,35 @@ function registerIpcHandlers(
     BinderNodeSchema,
     ({ snapshotId }) => snapshotRepository.restore(snapshotId),
   );
+  handleIpc(
+    IPC_CHANNELS.getNovelAssistant,
+    GetNovelAssistantRequestSchema,
+    NovelAssistantProgressSchema,
+    ({ projectId }) => novelAssistantRepository.get(projectId),
+  );
+  handleIpc(
+    IPC_CHANNELS.saveNovelAssistant,
+    SaveNovelAssistantRequestSchema,
+    NovelAssistantProgressSchema,
+    (input) => novelAssistantRepository.save(input),
+  );
+  handleIpc(
+    IPC_CHANNELS.previewNovelStructure,
+    PreviewNovelStructureRequestSchema,
+    NovelStructureNodeSchema,
+    ({ answers }) => planNovelStructure(answers),
+  );
+  handleIpc(
+    IPC_CHANNELS.generateNovelStructure,
+    GenerateNovelStructureRequestSchema,
+    NovelStructureGenerationResultSchema,
+    ({ projectId, answers }) =>
+      novelAssistantRepository.generateStructure({
+        projectId,
+        answers,
+        structure: planNovelStructure(answers),
+      }),
+  );
 }
 
 function createWindow(): void {
@@ -294,6 +333,7 @@ app
       binderNodeRepository,
       new SqliteDocumentSnapshotRepository(database, binderNodeRepository),
       new SqliteBinderSearchRepository(database),
+      new SqliteNovelAssistantRepository(database, binderNodeRepository),
     );
     createWindow();
 

@@ -26,6 +26,10 @@ const channels = {
   getDocumentSnapshot: "document-snapshot:get",
   restoreDocumentSnapshot: "document-snapshot:restore",
   searchBinderNodes: "binder-node:search",
+  getNovelAssistant: "novel-assistant:get",
+  saveNovelAssistant: "novel-assistant:save",
+  previewNovelStructure: "novel-assistant:preview",
+  generateNovelStructure: "novel-assistant:generate",
 } satisfies typeof IPC_CHANNELS;
 
 function invoke<Response>(
@@ -69,6 +73,13 @@ const shakespeareApi: ShakespeareApi = {
   restoreDocumentSnapshot: (snapshotId) =>
     invoke(channels.restoreDocumentSnapshot, { snapshotId }),
   searchBinderNodes: (input) => invoke(channels.searchBinderNodes, input),
+  getNovelAssistant: (projectId) =>
+    invoke(channels.getNovelAssistant, { projectId }),
+  saveNovelAssistant: (input) => invoke(channels.saveNovelAssistant, input),
+  previewNovelStructure: (answers) =>
+    invoke(channels.previewNovelStructure, { answers }),
+  generateNovelStructure: (input) =>
+    invoke(channels.generateNovelStructure, input),
 };
 
 contextBridge.exposeInMainWorld("shakespeare", shakespeareApi);
