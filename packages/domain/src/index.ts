@@ -3,6 +3,34 @@ export type { Scene } from "./scene.js";
 export type { SceneRepository } from "./scene-repository.js";
 export { ApplicationError } from "./application-error.js";
 export type { ApplicationErrorCode } from "./application-error.js";
+export { buildDocxModel } from "./compilation/docx-model.js";
+export type {
+  DocxBlock,
+  DocxDocumentModel,
+  DocxRun,
+} from "./compilation/docx-model.js";
+export { EPUB_MIMETYPE, buildEpubFiles } from "./compilation/epub.js";
+export type { EpubFile, EpubPackageOptions } from "./compilation/epub.js";
+export { buildPrintHtml } from "./compilation/print-html.js";
+export {
+  renderMarkdownChapters,
+  renderMarkdownDocument,
+  slugify,
+} from "./compilation/markdown.js";
+export type { MarkdownFile } from "./compilation/markdown.js";
+export {
+  buildManuscript,
+  offsetHeadingLevel,
+  toCompilationPreview,
+} from "./compilation/manuscript.js";
+export type {
+  BuildManuscriptInput,
+  Manuscript,
+  ManuscriptChapter,
+  ManuscriptEntry,
+  ManuscriptHeadingLevel,
+  ManuscriptSection,
+} from "./compilation/manuscript.js";
 export type { BinderNodeRepository } from "./binder-node-repository.js";
 export type { BinderSearchRepository } from "./binder-search-repository.js";
 export type { DocumentSnapshotRepository } from "./document-snapshot-repository.js";
