@@ -27,6 +27,12 @@ import {
   type DocumentSnapshot,
   type DocumentSnapshotDetail,
 } from "./document-snapshot.schema.js";
+import {
+  type NovelAssistantAnswers,
+  type NovelAssistantProgress,
+  type NovelStructureGenerationResult,
+  type NovelStructureNode,
+} from "./novel-assistant.schema.js";
 
 export const IPC_CHANNELS = {
   getAppHealth: "app:get-health",
@@ -48,6 +54,10 @@ export const IPC_CHANNELS = {
   getDocumentSnapshot: "document-snapshot:get",
   restoreDocumentSnapshot: "document-snapshot:restore",
   searchBinderNodes: "binder-node:search",
+  getNovelAssistant: "novel-assistant:get",
+  saveNovelAssistant: "novel-assistant:save",
+  previewNovelStructure: "novel-assistant:preview",
+  generateNovelStructure: "novel-assistant:generate",
 } as const;
 
 export const AppHealthRequestSchema = z.object({}).strict();
@@ -156,4 +166,20 @@ export interface ShakespeareApi {
   searchBinderNodes(
     input: BinderSearchRequest,
   ): Promise<IpcResult<BinderSearchResult[]>>;
+  /** Returns saved assistant progress, or the initial state when none exists. */
+  getNovelAssistant(projectId: string): Promise<IpcResult<NovelAssistantProgress>>;
+  saveNovelAssistant(input: {
+    projectId: string;
+    currentStep: number;
+    answers: NovelAssistantAnswers;
+  }): Promise<IpcResult<NovelAssistantProgress>>;
+  /** Builds the structure that would be created. Nothing is persisted. */
+  previewNovelStructure(
+    answers: NovelAssistantAnswers,
+  ): Promise<IpcResult<NovelStructureNode>>;
+  /** Creates the whole structure atomically; fails if it was already generated. */
+  generateNovelStructure(input: {
+    projectId: string;
+    answers: NovelAssistantAnswers;
+  }): Promise<IpcResult<NovelStructureGenerationResult>>;
 }
