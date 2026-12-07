@@ -418,6 +418,15 @@ export async function installShakespeareMock(
         restoreDocumentSnapshot: async () =>
           fail("INVALID_OPERATION", "Snapshots are not available in the e2e mock."),
 
+        getNovelAssistant: async () =>
+          fail("INVALID_OPERATION", "The novel assistant is not available in the e2e mock."),
+        saveNovelAssistant: async () =>
+          fail("INVALID_OPERATION", "The novel assistant is not available in the e2e mock."),
+        previewNovelStructure: async () =>
+          fail("INVALID_OPERATION", "The novel assistant is not available in the e2e mock."),
+        generateNovelStructure: async () =>
+          fail("INVALID_OPERATION", "The novel assistant is not available in the e2e mock."),
+
         flushBinderContent: (input: { nodeId: string; content: string }) => {
           const state = readState();
           const node = state.nodes.find(
