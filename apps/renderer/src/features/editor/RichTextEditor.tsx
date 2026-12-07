@@ -7,13 +7,29 @@ import {
 } from "react";
 import type { Ref } from "react";
 import type { KeyboardEvent } from "react";
-import { CodeNode } from "@lexical/code";
+import { $isCodeNode, CodeNode } from "@lexical/code";
+import {
+  BOLD_ITALIC_STAR,
+  BOLD_ITALIC_UNDERSCORE,
+  BOLD_STAR,
+  BOLD_UNDERSCORE,
+  CODE,
+  HEADING,
+  INLINE_CODE,
+  ITALIC_STAR,
+  ITALIC_UNDERSCORE,
+  ORDERED_LIST,
+  QUOTE,
+  UNORDERED_LIST,
+  type Transformer,
+} from "@lexical/markdown";
 import { LexicalComposer } from "@lexical/react/LexicalComposer";
 import type { InitialConfigType } from "@lexical/react/LexicalComposer";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { ContentEditable } from "@lexical/react/LexicalContentEditable";
 import { LexicalErrorBoundary } from "@lexical/react/LexicalErrorBoundary";
 import { HistoryPlugin } from "@lexical/react/LexicalHistoryPlugin";
+import { MarkdownShortcutPlugin } from "@lexical/react/LexicalMarkdownShortcutPlugin";
 import { ListPlugin } from "@lexical/react/LexicalListPlugin";
 import { OnChangePlugin } from "@lexical/react/LexicalOnChangePlugin";
 import { RichTextPlugin } from "@lexical/react/LexicalRichTextPlugin";
@@ -78,6 +94,26 @@ const EDITOR_THEME = {
   text: { underline: "editor-underline" },
 };
 
+/**
+ * Markdown shortcuts limited to what RichTextDocument can store: h1–h3 headings,
+ * quotes, fenced code, bullet/ordered lists, and bold/italic/inline code.
+ * Strikethrough, highlight, links and checklists are deliberately excluded.
+ */
+const MARKDOWN_SHORTCUTS: Transformer[] = [
+  { ...HEADING, regExp: /^(#{1,3})\s/ },
+  QUOTE,
+  CODE,
+  UNORDERED_LIST,
+  ORDERED_LIST,
+  BOLD_ITALIC_STAR,
+  BOLD_ITALIC_UNDERSCORE,
+  BOLD_STAR,
+  BOLD_UNDERSCORE,
+  ITALIC_STAR,
+  ITALIC_UNDERSCORE,
+  INLINE_CODE,
+];
+
 /** Lexical's core keymap already applies these marks on Ctrl+B/I/U. */
 const CORE_HANDLED_COMMANDS: ReadonlySet<EditorCommand> =
   new Set<EditorCommand>(["bold", "italic", "underline"]);
@@ -109,7 +145,10 @@ function selectionInside(root: HTMLElement): boolean {
   );
 }
 
-/** Inserts plain text, turning newlines into line breaks (paste and drop). */
+/**
+ * Inserts plain text (paste and drop). Newlines start new paragraphs or list
+ * items, but stay line breaks inside code blocks.
+ */
 function $insertPlainText(text: string): void {
   const selection = $getSelection();
   if (!$isRangeSelection(selection)) {
@@ -117,7 +156,12 @@ function $insertPlainText(text: string): void {
   }
   text.split(/\r?\n/).forEach((line, index) => {
     if (index > 0) {
-      selection.insertLineBreak();
+      const topLevel = selection.anchor.getNode().getTopLevelElement();
+      if ($isCodeNode(topLevel)) {
+        selection.insertLineBreak();
+      } else {
+        selection.insertParagraph();
+      }
     }
     if (line.length > 0) {
       selection.insertRawText(line);
@@ -337,6 +381,7 @@ function RichTextEditorBody({
       />
       <HistoryPlugin />
       <ListPlugin />
+      <MarkdownShortcutPlugin transformers={MARKDOWN_SHORTCUTS} />
       <OnChangePlugin
         ignoreSelectionChange
         onChange={(editorState: EditorState) => emitDocument(editorState)}
