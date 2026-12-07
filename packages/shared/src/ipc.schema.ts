@@ -28,6 +28,13 @@ import {
   type DocumentSnapshotDetail,
 } from "./document-snapshot.schema.js";
 import {
+  type CompilationExportResult,
+  type CompilationPreview,
+  type CompilationProgress,
+  type ExportCompilationRequest,
+  type PreviewCompilationRequest,
+} from "./compilation.schema.js";
+import {
   type NovelAssistantAnswers,
   type NovelAssistantProgress,
   type NovelStructureGenerationResult,
@@ -58,6 +65,9 @@ export const IPC_CHANNELS = {
   saveNovelAssistant: "novel-assistant:save",
   previewNovelStructure: "novel-assistant:preview",
   generateNovelStructure: "novel-assistant:generate",
+  previewCompilation: "compilation:preview",
+  exportCompilation: "compilation:export",
+  compilationProgress: "compilation:progress",
 } as const;
 
 export const AppHealthRequestSchema = z.object({}).strict();
@@ -182,4 +192,16 @@ export interface ShakespeareApi {
     projectId: string;
     answers: NovelAssistantAnswers;
   }): Promise<IpcResult<NovelStructureGenerationResult>>;
+  /** Builds the outline that an export would produce. Nothing is written. */
+  previewCompilation(
+    input: PreviewCompilationRequest,
+  ): Promise<IpcResult<CompilationPreview>>;
+  /** Shows a native save dialog, then renders and writes the chosen format. */
+  exportCompilation(
+    input: ExportCompilationRequest,
+  ): Promise<IpcResult<CompilationExportResult>>;
+  /** Subscribes to progress of compilation exports. Returns an unsubscribe function. */
+  onCompilationProgress(
+    listener: (progress: CompilationProgress) => void,
+  ): () => void;
 }
