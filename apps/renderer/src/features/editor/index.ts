@@ -34,6 +34,8 @@ export {
 } from "./editor-preferences.js";
 export type { EditorPreferences } from "./editor-preferences.js";
 export { useEditorPreferences } from "./use-editor-preferences.js";
+export { useFocusMode } from "./use-focus-mode.js";
+export type { FocusModeController } from "./use-focus-mode.js";
 export { useEditorWorkspace } from "./use-editor-workspace.js";
 export type {
   EditorWorkspace,

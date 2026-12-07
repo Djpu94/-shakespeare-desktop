@@ -18,6 +18,7 @@ import {
 } from "./editor-commands.js";
 import type { EditorCursor } from "./cursor-position.js";
 import { clampEditorCursor } from "./cursor-position.js";
+import { markCurrentParagraph } from "./focus-paragraph.js";
 import {
   applyEditorCommand,
   captureEditorCursor,
@@ -39,6 +40,7 @@ export interface RichTextEditorProps {
   initialDocument: RichTextDocument;
   initialCursor: EditorCursor | null;
   zoom: number;
+  paragraphFocus?: boolean;
   describedBy?: string;
   ariaLabel?: string;
   onChange(document: RichTextDocument): void;
@@ -89,6 +91,7 @@ export const RichTextEditor = forwardRef<
     initialDocument,
     initialCursor,
     zoom,
+    paragraphFocus = false,
     describedBy,
     ariaLabel,
     onChange,
@@ -108,10 +111,19 @@ export const RichTextEditor = forwardRef<
   const onCursorChangeRef = useRef(onCursorChange);
   const onFormattingChangeRef = useRef(onFormattingChange);
   const onContentErrorRef = useRef(onContentError);
+  const paragraphFocusRef = useRef(paragraphFocus);
   onChangeRef.current = onChange;
   onCursorChangeRef.current = onCursorChange;
   onFormattingChangeRef.current = onFormattingChange;
   onContentErrorRef.current = onContentError;
+  paragraphFocusRef.current = paragraphFocus;
+
+  useEffect(() => {
+    const root = surfaceRef.current;
+    if (root !== null) {
+      markCurrentParagraph(root, paragraphFocus);
+    }
+  }, [paragraphFocus]);
 
   function emitDocument(root: HTMLElement): void {
     try {
@@ -163,6 +175,7 @@ export const RichTextEditor = forwardRef<
         return;
       }
 
+      markCurrentParagraph(root, paragraphFocusRef.current);
       const cursor = captureEditorCursor(root);
       if (cursor !== null && pendingCursorRef.current === null) {
         onCursorChangeRef.current(cursor);

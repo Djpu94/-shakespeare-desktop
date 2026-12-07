@@ -2122,3 +2122,185 @@ dialog::backdrop {
     border-bottom: 1px solid #e6dfd4;
   }
 }
+
+/* Modo Focus: presentation only; the editor stays mounted to keep caret and content. */
+.app-shell--focus {
+  --focus-bg: #fffdfa;
+  --focus-fg: #2b2620;
+  --focus-muted: #6d6459;
+  --focus-bar: #f4efe6;
+  --focus-dim: rgba(43, 38, 32, 0.35);
+  background: var(--focus-bg);
+  color: var(--focus-fg);
+}
+
+.app-shell--focus[data-focus-background="sepia"] {
+  --focus-bg: #f4ecd8;
+  --focus-fg: #3b2f1e;
+  --focus-muted: #7a6a50;
+  --focus-bar: #ebe0c6;
+  --focus-dim: rgba(59, 47, 30, 0.35);
+}
+
+.app-shell--focus[data-focus-background="night"] {
+  --focus-bg: #1d1f24;
+  --focus-fg: #e6e2da;
+  --focus-muted: #9a958c;
+  --focus-bar: #272a31;
+  --focus-dim: rgba(230, 226, 218, 0.35);
+}
+
+.app-shell--focus .workspace-toolbar,
+.app-shell--focus .settings-panel,
+.app-shell--focus .split-pane-primary,
+.app-shell--focus .split-pane-handle {
+  display: none;
+}
+
+.app-shell--focus .split-pane {
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--focus-bg);
+}
+
+.app-shell--focus .editor-workspace,
+.app-shell--focus .editor-area,
+.app-shell--focus .editor {
+  background: var(--focus-bg);
+}
+
+.editor--focus .editor-heading {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.editor--focus .editor-toolbar-row,
+.editor--focus .editor-toolbar,
+.editor--focus .editor-shortcuts,
+.editor--focus .editor-footer {
+  display: none;
+}
+
+.editor--focus .editor-reading-column {
+  padding-inline: 1.5rem;
+}
+
+.editor--focus .editor-surface {
+  max-width: 66ch;
+  min-height: 70vh;
+  margin-inline: auto;
+  padding-block: 2.5rem 6rem;
+  color: var(--focus-fg);
+}
+
+.editor--focus .editor-surface [data-focus-current] {
+  color: var(--focus-fg);
+}
+
+.editor--focus .editor-surface:has([data-focus-current]) > *:not([data-focus-current]) {
+  color: var(--focus-dim);
+  transition: color 200ms ease;
+}
+
+.focus-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  max-width: 66ch;
+  margin: 0 auto;
+  padding: 0.6rem 0.25rem;
+  color: var(--focus-muted);
+  font-size: 0.85rem;
+}
+
+.focus-bar__status,
+.focus-bar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.focus-bar__progress {
+  width: 8rem;
+  accent-color: var(--focus-muted);
+}
+
+.focus-bar__settings {
+  position: relative;
+}
+
+.focus-bar__settings summary {
+  cursor: pointer;
+}
+
+.focus-bar__panel {
+  position: absolute;
+  z-index: 10;
+  right: 0;
+  display: grid;
+  gap: 0.6rem;
+  width: min(20rem, 90vw);
+  margin-top: 0.4rem;
+  padding: 0.8rem;
+  border-radius: 0.4rem;
+  background: var(--focus-bar);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
+}
+
+.focus-bar__field {
+  display: grid;
+  gap: 0.3rem;
+  border: 0;
+  padding: 0;
+}
+
+.focus-bar__goal-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.focus-bar__goal-row input {
+  width: 7rem;
+}
+
+.focus-bar__error {
+  color: #b3261e;
+}
+
+.focus-bar__confirm {
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.8rem;
+  border-radius: 0.4rem;
+  background: var(--focus-bar);
+}
+
+.focus-bar__confirm p {
+  margin: 0;
+}
+
+.focus-bar__confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .app-shell--focus {
+    transition: background-color 250ms ease;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .editor--focus .editor-surface:has([data-focus-current]) > *:not([data-focus-current]) {
+    transition: none;
+  }
+}

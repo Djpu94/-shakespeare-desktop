@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { BinderNode, RichTextDocument } from "@shakespeare/shared";
 import { countRichTextWords } from "@shakespeare/shared";
 import type { AutosaveState } from "./autosave-controller.js";
@@ -14,6 +14,8 @@ import {
 import type { EditorCursor } from "./cursor-position.js";
 import { getBinderKindLabel } from "../binder/binder-types.js";
 import { EditorToolbar } from "./EditorToolbar.js";
+import { FocusModeBar } from "./FocusModeBar.js";
+import type { FocusModeController } from "./use-focus-mode.js";
 import { RichTextEditor, type RichTextEditorHandle } from "./RichTextEditor.js";
 import type { EditorFormattingState } from "./rich-text-dom.js";
 import {
@@ -29,6 +31,7 @@ interface EditorPanelProps {
   zoom: number;
   toolbarVisible: boolean;
   initialCursor: EditorCursor | null;
+  focusMode: FocusModeController;
   onChange(document: RichTextDocument): void;
   onCursorChange(cursor: EditorCursor): void;
   onSaveNow(): void;
@@ -46,6 +49,7 @@ export function EditorPanel({
   zoom,
   toolbarVisible,
   initialCursor,
+  focusMode,
   onChange,
   onCursorChange,
   onSaveNow,
@@ -59,11 +63,21 @@ export function EditorPanel({
     EMPTY_FORMATTING_STATE,
   );
   const [contentError, setContentError] = useState<string | null>(null);
+  const handledRequestRef = useRef(focusMode.requestId);
+
+  useEffect(() => {
+    if (handledRequestRef.current === focusMode.requestId) {
+      return;
+    }
+    handledRequestRef.current = focusMode.requestId;
+    editorRef.current?.focus();
+  }, [focusMode.requestId]);
 
   const surfaceId = `editor-surface-${node.id}`;
   const shortcutsId = `editor-shortcuts-${node.id}`;
   const wordCount = countRichTextWords(document);
   const errorMessage = contentError ?? workspaceError ?? autosave.errorMessage;
+  const focusActive = focusMode.active;
 
   function handleFormattingChange(next: EditorFormattingState): void {
     setFormatting((current) =>
@@ -89,7 +103,7 @@ export function EditorPanel({
     <section
       aria-labelledby="editor-document-title"
       aria-busy={autosave.status === "saving"}
-      className="editor"
+      className={focusActive ? "editor editor--focus" : "editor"}
     >
       <div className="editor-heading">
         <div>
@@ -101,6 +115,19 @@ export function EditorPanel({
         <span className="mode-badge">{getBinderKindLabel(node.kind)}</span>
       </div>
 
+      {focusActive && (
+        <FocusModeBar
+          confirmExit={focusMode.confirmExit}
+          exitPending={focusMode.exitPending}
+          preferences={focusMode.preferences}
+          progress={focusMode.progress}
+          requestExit={focusMode.requestExit}
+          sessionWords={focusMode.sessionWords}
+          cancelExit={focusMode.cancelExit}
+          updatePreferences={focusMode.updatePreferences}
+        />
+      )}
+
       <div className="editor-toolbar-row">
         <button
           aria-controls={surfaceId}
@@ -110,6 +137,16 @@ export function EditorPanel({
           type="button"
         >
           {toolbarVisible ? "Ocultar barra" : "Mostrar barra"}
+        </button>
+
+        <button
+          aria-keyshortcuts="Control+Shift+F"
+          className="secondary-button editor-focus-button"
+          disabled={!focusMode.available}
+          onClick={focusMode.toggle}
+          type="button"
+        >
+          Modo Focus
         </button>
 
         <div aria-label="Zoom del texto" className="editor-zoom" role="group">
@@ -182,6 +219,7 @@ export function EditorPanel({
           onContentError={handleContentError}
           onCursorChange={onCursorChange}
           onFormattingChange={handleFormattingChange}
+          paragraphFocus={focusActive && focusMode.preferences.focusParagraph}
           ref={editorRef}
           title={node.title}
           zoom={zoom}

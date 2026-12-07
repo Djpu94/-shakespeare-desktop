@@ -36,11 +36,11 @@ describe("editor preferences", () => {
     store.updatePreferences("project-a", { toolbarVisible: false });
     store.updatePreferences("project-b", { zoom: 90 });
 
-    expect(store.getPreferences("project-a")).toEqual({
+    expect(store.getPreferences("project-a")).toMatchObject({
       zoom: 130,
       toolbarVisible: false,
     });
-    expect(store.getPreferences("project-b")).toEqual({
+    expect(store.getPreferences("project-b")).toMatchObject({
       zoom: 90,
       toolbarVisible: true,
     });
@@ -86,9 +86,36 @@ describe("editor preferences", () => {
         }),
       }),
     );
-    expect(partial.getPreferences("p")).toEqual({
+    expect(partial.getPreferences("p")).toMatchObject({
       zoom: 150,
       toolbarVisible: true,
+    });
+  });
+
+  it("persists focus mode preferences per project and rejects invalid values", () => {
+    const store = new EditorPreferenceStore(
+      createStorage({
+        [EDITOR_PREFERENCES_STORAGE_KEY]: JSON.stringify({
+          p: {
+            focusBackground: "night",
+            focusParagraph: true,
+            focusWordGoal: 500,
+            focusConfirmExit: true,
+          },
+          q: { focusBackground: "neon", focusWordGoal: -3 },
+        }),
+      }),
+    );
+
+    expect(store.getPreferences("p")).toMatchObject({
+      focusBackground: "night",
+      focusParagraph: true,
+      focusWordGoal: 500,
+      focusConfirmExit: true,
+    });
+    expect(store.getPreferences("q")).toMatchObject({
+      focusBackground: DEFAULT_EDITOR_PREFERENCES.focusBackground,
+      focusWordGoal: null,
     });
   });
 });

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
+import { countRichTextWords } from "@shakespeare/shared";
 import type {
   BinderNode,
   BinderSearchResult,
@@ -19,6 +20,7 @@ import {
   collectScriveningsDocuments,
   useEditorPreferences,
   useEditorWorkspace,
+  useFocusMode,
   type ScriveningsHandle,
 } from "./features/editor/index.js";
 import {
@@ -136,6 +138,20 @@ export function App() {
         : editor.document !== null
           ? editorNode
           : null;
+  const focusAvailable =
+    section === "writing" &&
+    scriveningsFolderId === null &&
+    editorNode !== null &&
+    editor.document !== null;
+  const focusWordCount =
+    editor.document === null ? 0 : countRichTextWords(editor.document);
+  const focusMode = useFocusMode({
+    available: focusAvailable,
+    blockedByOverlay: project !== null && isSearchOpen,
+    wordCount: focusWordCount,
+    preferences: editorPreferences,
+    onPreferencesChange: updateEditorPreferences,
+  });
   const inspector = useInspectorMetadata({
     api: window.shakespeare,
     node: inspectorNode,
@@ -497,6 +513,7 @@ export function App() {
   }
 
   const inspectorElement =
+    !focusMode.active &&
     inspectorOpen &&
     inspectorNode !== null &&
     inspector.snapshot.nodeId === inspectorNode.id ? (
@@ -548,7 +565,12 @@ export function App() {
       className={
         project === null
           ? "app-shell app-shell--projects"
-          : "app-shell app-shell--workspace"
+          : focusMode.active
+            ? "app-shell app-shell--workspace app-shell--focus"
+            : "app-shell app-shell--workspace"
+      }
+      data-focus-background={
+        focusMode.active ? focusMode.preferences.focusBackground : undefined
       }
     >
       {errorMessage !== null && (
@@ -918,6 +940,7 @@ export function App() {
                       <EditorPanel
                         autosave={editor.autosave}
                         document={editor.document}
+                        focusMode={focusMode}
                         initialCursor={editor.getCursor(editorNode.id)}
                         key={editorNode.id}
                         node={editorNode}
