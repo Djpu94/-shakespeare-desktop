@@ -15,6 +15,7 @@ import {
 import type { AutosaveState } from "../editor/autosave-controller.js";
 import type { EditorCommand } from "../editor/editor-commands.js";
 import { EDITOR_STATUS_LABELS } from "../editor/editor-status.js";
+import { InlineAlert } from "../../components/InlineAlert.js";
 import { EditorToolbar } from "../editor/EditorToolbar.js";
 import {
   INSPECTOR_TAB_IDS,
@@ -261,18 +262,11 @@ export function InspectorPanel({
         </div>
 
         {errorMessage !== null && (
-          <div className="inspector-error" role="alert">
-            <p>{errorMessage}</p>
-            {saveState.status === "error" && (
-              <button
-                className="secondary-button"
-                onClick={onRetry}
-                type="button"
-              >
-                Reintentar
-              </button>
-            )}
-          </div>
+          <InlineAlert
+            className="inspector-error"
+            message={errorMessage}
+            onRetry={saveState.status === "error" ? onRetry : undefined}
+          />
         )}
 
         <footer className="inspector-footer">
@@ -348,9 +342,7 @@ function InspectorNotesTab({
         />
       </div>
       {contentError !== null && (
-        <p className="inspector-error" role="alert">
-          {contentError}
-        </p>
+        <InlineAlert className="inspector-error" message={contentError} />
       )}
     </div>
   );
