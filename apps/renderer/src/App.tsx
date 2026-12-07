@@ -16,7 +16,9 @@ import {
 import {
   EditorPanel,
   EditorPreferenceStore,
+  FocusModeBar,
   ScriveningsPane,
+  buildScriveningsPlan,
   collectScriveningsDocuments,
   useEditorPreferences,
   useEditorWorkspace,
@@ -138,13 +140,35 @@ export function App() {
         : editor.document !== null
           ? editorNode
           : null;
+  // Scrivenings renders the folder's segments; an invalid segment is reported by ScriveningsPane.
+  const scriveningsPlan = useMemo(() => {
+    if (scriveningsFolderId === null) {
+      return null;
+    }
+    try {
+      return buildScriveningsPlan(nodes, scriveningsFolderId);
+    } catch {
+      return null;
+    }
+  }, [nodes, scriveningsFolderId]);
+  const scriveningsSegments =
+    scriveningsVisible && scriveningsPlan !== null
+      ? scriveningsPlan.segments
+      : null;
   const focusAvailable =
     section === "writing" &&
-    scriveningsFolderId === null &&
-    editorNode !== null &&
-    editor.document !== null;
+    (scriveningsVisible
+      ? scriveningsSegments !== null && scriveningsSegments.length > 0
+      : editorNode !== null && editor.document !== null);
   const focusWordCount =
-    editor.document === null ? 0 : countRichTextWords(editor.document);
+    scriveningsSegments !== null
+      ? scriveningsSegments.reduce(
+          (total, segment) => total + countRichTextWords(segment.document),
+          0,
+        )
+      : editor.document === null
+        ? 0
+        : countRichTextWords(editor.document);
   const focusMode = useFocusMode({
     available: focusAvailable,
     blockedByOverlay: project !== null && isSearchOpen,
@@ -860,7 +884,20 @@ export function App() {
                   {section === "writing" ? (
                     selectedNode?.kind === "folder" ? (
                       scriveningsFolderId === selectedNode.id ? (
-                        <ScriveningsPane
+                        <>
+                          {focusMode.active && (
+                            <FocusModeBar
+                              cancelExit={focusMode.cancelExit}
+                              confirmExit={focusMode.confirmExit}
+                              exitPending={focusMode.exitPending}
+                              preferences={focusMode.preferences}
+                              progress={focusMode.progress}
+                              requestExit={focusMode.requestExit}
+                              sessionWords={focusMode.sessionWords}
+                              updatePreferences={focusMode.updatePreferences}
+                            />
+                          )}
+                          <ScriveningsPane
                           api={window.shakespeare}
                           focusedNodeId={scriveningsFocusedId}
                           folder={selectedNode}
@@ -880,6 +917,7 @@ export function App() {
                           toolbarVisible={editorPreferences.toolbarVisible}
                           zoom={editorPreferences.zoom}
                         />
+                        </>
                       ) : (
                         <section
                           aria-labelledby="folder-overview-title"
