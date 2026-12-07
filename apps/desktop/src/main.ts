@@ -1,4 +1,12 @@
-import { app, BrowserWindow, dialog, ipcMain } from "electron";
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  ipcMain,
+  type FileFilter,
+  type IpcMainInvokeEvent,
+  type OpenDialogOptions,
+} from "electron";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ApplicationError } from "@shakespeare/domain";
@@ -19,6 +27,12 @@ import {
   BinderNodeSchema,
   BinderSearchRequestSchema,
   BinderSearchResultListSchema,
+  CompilationExportResultSchema,
+  CompilationPreviewSchema,
+  CompilationProgressSchema,
+  type CompilationFormat,
+  ExportCompilationRequestSchema,
+  PreviewCompilationRequestSchema,
   CreateAutomaticDocumentSnapshotSchema,
   CreateBinderNodeSchema,
   CreateManualDocumentSnapshotSchema,
@@ -50,11 +64,54 @@ import {
 } from "@shakespeare/shared";
 import type { IpcResult } from "@shakespeare/shared";
 import { planNovelStructure } from "@shakespeare/domain";
+import { CompilationService, sanitizeFileName } from "./compilation/compilation-service.js";
+import { renderPdfFromHtml } from "./compilation/render-pdf.js";
 
 const currentDirectory = dirname(fileURLToPath(import.meta.url));
 
 interface RuntimeSchema<Output> {
   parse(input: unknown): Output;
+}
+
+function invalidRequestResult(): IpcResult<never> {
+  return {
+    ok: false,
+    error: ApplicationErrorSchema.parse({
+      code: "VALIDATION_ERROR",
+      message: "The request is invalid.",
+    }),
+  };
+}
+
+function failureResult(channel: string, error: unknown): IpcResult<never> {
+  if (error instanceof ApplicationError) {
+    return {
+      ok: false,
+      error: ApplicationErrorSchema.parse({
+        code: error.code,
+        message:
+          error.code === "INTERNAL_ERROR"
+            ? "An unexpected error occurred."
+            : error.message,
+      }),
+    };
+  }
+
+  process.stderr.write(
+    `${JSON.stringify({
+      level: "error",
+      event: "ipc.unexpected_error",
+      channel,
+      errorName: error instanceof Error ? error.name : "UnknownError",
+    })}\n`,
+  );
+  return {
+    ok: false,
+    error: ApplicationErrorSchema.parse({
+      code: "INTERNAL_ERROR",
+      message: "An unexpected error occurred.",
+    }),
+  };
 }
 
 function executeIpcCall<Request, Response>(
@@ -68,13 +125,7 @@ function executeIpcCall<Request, Response>(
   try {
     request = requestSchema.parse(input);
   } catch {
-    return {
-      ok: false,
-      error: ApplicationErrorSchema.parse({
-        code: "VALIDATION_ERROR",
-        message: "The request is invalid.",
-      }),
-    };
+    return invalidRequestResult();
   }
 
   try {
@@ -83,34 +134,31 @@ function executeIpcCall<Request, Response>(
       value: responseSchema.parse(operation(request)),
     };
   } catch (error) {
-    if (error instanceof ApplicationError) {
-      return {
-        ok: false,
-        error: ApplicationErrorSchema.parse({
-          code: error.code,
-          message:
-            error.code === "INTERNAL_ERROR"
-              ? "An unexpected error occurred."
-              : error.message,
-        }),
-      };
-    }
+    return failureResult(channel, error);
+  }
+}
 
-    process.stderr.write(
-      `${JSON.stringify({
-        level: "error",
-        event: "ipc.unexpected_error",
-        channel,
-        errorName: error instanceof Error ? error.name : "UnknownError",
-      })}\n`,
-    );
+async function executeAsyncIpcCall<Request, Response>(
+  channel: string,
+  requestSchema: RuntimeSchema<Request>,
+  responseSchema: RuntimeSchema<Response>,
+  operation: (request: Request) => Promise<Response>,
+  input: unknown,
+): Promise<IpcResult<Response>> {
+  let request: Request;
+  try {
+    request = requestSchema.parse(input);
+  } catch {
+    return invalidRequestResult();
+  }
+
+  try {
     return {
-      ok: false,
-      error: ApplicationErrorSchema.parse({
-        code: "INTERNAL_ERROR",
-        message: "An unexpected error occurred.",
-      }),
+      ok: true,
+      value: responseSchema.parse(await operation(request)),
     };
+  } catch (error) {
+    return failureResult(channel, error);
   }
 }
 
@@ -123,6 +171,60 @@ function handleIpc<Request, Response>(
   ipcMain.handle(channel, (_event, input: unknown) =>
     executeIpcCall(channel, requestSchema, responseSchema, operation, input),
   );
+}
+
+/** For long operations (e.g. compilation) that must not block IPC or the renderer. */
+function handleAsyncIpc<Request, Response>(
+  channel: string,
+  requestSchema: RuntimeSchema<Request>,
+  responseSchema: RuntimeSchema<Response>,
+  operation: (request: Request, event: IpcMainInvokeEvent) => Promise<Response>,
+): void {
+  ipcMain.handle(channel, (event, input: unknown) =>
+    executeAsyncIpcCall(
+      channel,
+      requestSchema,
+      responseSchema,
+      (request) => operation(request, event),
+      input,
+    ),
+  );
+}
+
+const COMPILATION_FILTERS: Record<CompilationFormat, FileFilter[]> = {
+  epub: [{ name: "EPUB", extensions: ["epub"] }],
+  pdf: [{ name: "PDF", extensions: ["pdf"] }],
+  docx: [{ name: "Word", extensions: ["docx"] }],
+  markdown: [{ name: "Markdown", extensions: ["md"] }],
+};
+
+async function chooseCompilationFile(
+  parent: BrowserWindow | null,
+  suggestedName: string,
+  format: CompilationFormat,
+): Promise<string | null> {
+  const options = {
+    title: "Guardar compilación",
+    defaultPath: sanitizeFileName(suggestedName),
+    filters: COMPILATION_FILTERS[format],
+  };
+  const result = parent
+    ? await dialog.showSaveDialog(parent, options)
+    : await dialog.showSaveDialog(options);
+  return result.canceled || !result.filePath ? null : result.filePath;
+}
+
+async function chooseCompilationDirectory(
+  parent: BrowserWindow | null,
+): Promise<string | null> {
+  const options: OpenDialogOptions = {
+    title: "Elegir carpeta para los capítulos",
+    properties: ["openDirectory", "createDirectory"],
+  };
+  const result = parent
+    ? await dialog.showOpenDialog(parent, options)
+    : await dialog.showOpenDialog(options);
+  return result.canceled ? null : (result.filePaths[0] ?? null);
 }
 
 /**
@@ -153,6 +255,7 @@ function registerIpcHandlers(
   snapshotRepository: SqliteDocumentSnapshotRepository,
   searchRepository: SqliteBinderSearchRepository,
   novelAssistantRepository: SqliteNovelAssistantRepository,
+  compilationService: CompilationService,
 ): void {
   handleIpc(
     IPC_CHANNELS.getAppHealth,
@@ -297,6 +400,33 @@ function registerIpcHandlers(
         structure: planNovelStructure(answers),
       }),
   );
+  handleIpc(
+    IPC_CHANNELS.previewCompilation,
+    PreviewCompilationRequestSchema,
+    CompilationPreviewSchema,
+    (input) => compilationService.preview(input),
+  );
+  handleAsyncIpc(
+    IPC_CHANNELS.exportCompilation,
+    ExportCompilationRequestSchema,
+    CompilationExportResultSchema,
+    (input, event) => {
+      const parent = BrowserWindow.fromWebContents(event.sender);
+      return compilationService.exportCompilation(input, {
+        chooseFile: (suggestedName, format) =>
+          chooseCompilationFile(parent, suggestedName, format),
+        chooseDirectory: () => chooseCompilationDirectory(parent),
+        reportProgress: (progress) => {
+          if (!event.sender.isDestroyed()) {
+            event.sender.send(
+              IPC_CHANNELS.compilationProgress,
+              CompilationProgressSchema.parse(progress),
+            );
+          }
+        },
+      });
+    },
+  );
 }
 
 function createWindow(): void {
@@ -328,12 +458,18 @@ app
       join(app.getPath("userData"), "shakespeare.db"),
     );
     const binderNodeRepository = new SqliteBinderNodeRepository(database);
+    const projectRepository = new SqliteProjectRepository(database);
     registerIpcHandlers(
-      new SqliteProjectRepository(database),
+      projectRepository,
       binderNodeRepository,
       new SqliteDocumentSnapshotRepository(database, binderNodeRepository),
       new SqliteBinderSearchRepository(database),
       new SqliteNovelAssistantRepository(database, binderNodeRepository),
+      new CompilationService({
+        projects: projectRepository,
+        binderNodes: binderNodeRepository,
+        renderPdf: renderPdfFromHtml,
+      }),
     );
     createWindow();
 
