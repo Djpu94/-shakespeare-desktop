@@ -2,6 +2,21 @@ import { z } from "zod";
 import { RichTextContentStringSchema } from "./rich-text.schema.js";
 
 export const MAX_DOCUMENT_SYNOPSIS_LENGTH = 2000;
+export const MAX_DOCUMENT_TAG_LENGTH = 40;
+export const MAX_DOCUMENT_TAGS = 20;
+
+export const DocumentTagsSchema = z
+  .array(z.string().trim().min(1).max(MAX_DOCUMENT_TAG_LENGTH))
+  .max(MAX_DOCUMENT_TAGS)
+  .superRefine((tags, context) => {
+    const unique = new Set(tags.map((tag) => tag.toLocaleLowerCase()));
+    if (unique.size !== tags.length) {
+      context.addIssue({
+        code: "custom",
+        message: "Las etiquetas no pueden repetirse.",
+      });
+    }
+  });
 
 export const DOCUMENT_STATUSES = ["draft", "revision", "final"] as const;
 export const DocumentStatusSchema = z.enum(DOCUMENT_STATUSES);
@@ -26,6 +41,7 @@ export const DocumentMetadataSchema = z.looseObject({
   status: DocumentStatusSchema.optional(),
   labelColor: DocumentLabelColorSchema.nullable().optional(),
   notes: RichTextContentStringSchema.nullable().optional(),
+  tags: DocumentTagsSchema.optional(),
 });
 
 export type DocumentStatus = z.infer<typeof DocumentStatusSchema>;

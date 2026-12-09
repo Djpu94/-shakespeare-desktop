@@ -372,7 +372,7 @@ test("exposes formatting shortcuts and persists per-project zoom and toolbar pre
     name: "Formato del texto",
   });
   await expect(toolbar).toBeVisible();
-  const boldButton = page.getByRole("button", { name: "Negrita" });
+  const boldButton = toolbar.getByRole("button", { name: "Negrita" });
   await expect(boldButton).toHaveAttribute("aria-keyshortcuts", "Control+B");
   const surfaceA = editorSurface(page, "Escena A");
   await expect(surfaceA).toHaveAttribute("aria-keyshortcuts", /Control\+B/);
@@ -615,6 +615,7 @@ test("Inspector starts collapsed in narrow windows and opens as an overlay on de
   await installShakespeareMock(page, seed);
   await openSeededProject(page, "Ventana estrecha");
   await selectTreeItem(page, "Escena A");
+  await page.getByRole("button", { name: "Más acciones" }).click();
 
   const toggle = page.getByRole("button", { name: "Inspector", exact: true });
   await expect(toggle).toHaveAttribute("aria-pressed", "false");

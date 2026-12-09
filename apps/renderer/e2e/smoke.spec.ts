@@ -1,13 +1,8 @@
 import { expect, test } from "@playwright/test";
+import { installShakespeareMock } from "./support/shakespeare-mock.js";
 
 test("shows the writing workspace landing page", async ({ page }) => {
-  await page.addInitScript(() => {
-    Object.defineProperty(window, "shakespeare", {
-      value: {
-        listProjects: async () => ({ ok: true, value: [] }),
-      },
-    });
-  });
+  await installShakespeareMock(page);
   await page.goto("/");
   await expect(
     page.getByRole("heading", { name: "Shakespeare" }),

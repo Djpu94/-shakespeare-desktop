@@ -9,6 +9,8 @@ export const SHAKESPEARE_MOCK_FAIL_NEXT_CONTENT_SAVE_KEY =
 export const SHAKESPEARE_MOCK_CONTENT_SAVE_DELAY_KEY =
   "shakespeare.e2e.content-save-delay";
 export const SHAKESPEARE_MOCK_WRITE_LOG_KEY = "shakespeare.e2e.write-log";
+export const SHAKESPEARE_MOCK_NOVEL_ASSISTANT_KEY =
+  "shakespeare.e2e.novel-assistant.v1";
 
 export interface ShakespeareMockContentWrite {
   readonly nodeId: string;
@@ -38,6 +40,7 @@ export async function installShakespeareMock(
       failNextContentSaveKey,
       contentSaveDelayKey,
       writeLogKey,
+      novelAssistantKey,
       seedProjects,
       seedNodes,
     }) => {
@@ -140,6 +143,41 @@ export async function installShakespeareMock(
 
       function fail(code: string, message: string): MockFailure {
         return { ok: false, error: { code, message } };
+      }
+
+      function readNovelAssistantProgress(): Record<string, unknown> {
+        const raw = localStorage.getItem(novelAssistantKey);
+        return raw === null ? {} : (JSON.parse(raw) as Record<string, unknown>);
+      }
+
+      function writeNovelAssistantProgress(
+        projectId: string,
+        progress: Record<string, unknown>,
+      ): void {
+        const all = readNovelAssistantProgress();
+        all[projectId] = progress;
+        localStorage.setItem(novelAssistantKey, JSON.stringify(all));
+      }
+
+      function emptyNovelAssistantProgress(projectId: string) {
+        return {
+          projectId,
+          currentStep: 1,
+          answers: Object.fromEntries(
+            [
+              "premise",
+              "summary",
+              "characters",
+              "locations",
+              "themes",
+              "tone",
+              "synopsis",
+              "scenes",
+            ].map((key) => [key, ""]),
+          ),
+          generatedAt: null,
+          updatedAt: new Date(0).toISOString(),
+        };
       }
 
       function sortedSiblings(
@@ -409,27 +447,64 @@ export async function installShakespeareMock(
           }),
 
         createDocumentSnapshot: async () =>
-          fail("INVALID_OPERATION", "Snapshots are not available in the e2e mock."),
+          fail(
+            "INVALID_OPERATION",
+            "Snapshots are not available in the e2e mock.",
+          ),
         createAutomaticDocumentSnapshot: async () =>
-          fail("INVALID_OPERATION", "Snapshots are not available in the e2e mock."),
+          fail(
+            "INVALID_OPERATION",
+            "Snapshots are not available in the e2e mock.",
+          ),
         listDocumentSnapshots: async () => ok([]),
         getDocumentSnapshot: async () =>
           fail("NOT_FOUND", "Snapshot was not found in the e2e mock."),
         restoreDocumentSnapshot: async () =>
-          fail("INVALID_OPERATION", "Snapshots are not available in the e2e mock."),
+          fail(
+            "INVALID_OPERATION",
+            "Snapshots are not available in the e2e mock.",
+          ),
 
-        getNovelAssistant: async () =>
-          fail("INVALID_OPERATION", "The novel assistant is not available in the e2e mock."),
-        saveNovelAssistant: async () =>
-          fail("INVALID_OPERATION", "The novel assistant is not available in the e2e mock."),
+        getNovelAssistant: async (projectId: string) =>
+          ok(
+            readNovelAssistantProgress()[projectId] ??
+              emptyNovelAssistantProgress(projectId),
+          ),
+        saveNovelAssistant: async (input: {
+          projectId: string;
+          currentStep: number;
+          answers: Record<string, string>;
+        }) => {
+          const progress = {
+            projectId: input.projectId,
+            currentStep: input.currentStep,
+            answers: input.answers,
+            generatedAt: null,
+            updatedAt: new Date().toISOString(),
+          };
+          writeNovelAssistantProgress(input.projectId, progress);
+          return ok(progress);
+        },
         previewNovelStructure: async () =>
-          fail("INVALID_OPERATION", "The novel assistant is not available in the e2e mock."),
+          fail(
+            "INVALID_OPERATION",
+            "The novel assistant is not available in the e2e mock.",
+          ),
         generateNovelStructure: async () =>
-          fail("INVALID_OPERATION", "The novel assistant is not available in the e2e mock."),
+          fail(
+            "INVALID_OPERATION",
+            "The novel assistant is not available in the e2e mock.",
+          ),
         previewCompilation: async () =>
-          fail("INVALID_OPERATION", "Compilation is not available in the e2e mock."),
+          fail(
+            "INVALID_OPERATION",
+            "Compilation is not available in the e2e mock.",
+          ),
         exportCompilation: async () =>
-          fail("INVALID_OPERATION", "Compilation is not available in the e2e mock."),
+          fail(
+            "INVALID_OPERATION",
+            "Compilation is not available in the e2e mock.",
+          ),
         onCompilationProgress: () => () => undefined,
 
         flushBinderContent: (input: { nodeId: string; content: string }) => {
@@ -556,6 +631,20 @@ export async function installShakespeareMock(
         },
       };
 
+      const updateStatus = {
+        state: "idle",
+        currentVersion: "0.1.0",
+        availableVersion: null,
+        downloadProgress: null,
+        error: null,
+      };
+      Object.assign(api, {
+        getUpdateStatus: async () => ok({ ...updateStatus }),
+        downloadUpdate: async () => ok({ ...updateStatus }),
+        installUpdate: async () => ok(undefined),
+        onUpdateStatus: () => () => undefined,
+      });
+
       Object.defineProperty(window, "shakespeare", {
         configurable: true,
         value: api,
@@ -567,6 +656,7 @@ export async function installShakespeareMock(
       failNextContentSaveKey: SHAKESPEARE_MOCK_FAIL_NEXT_CONTENT_SAVE_KEY,
       contentSaveDelayKey: SHAKESPEARE_MOCK_CONTENT_SAVE_DELAY_KEY,
       writeLogKey: SHAKESPEARE_MOCK_WRITE_LOG_KEY,
+      novelAssistantKey: SHAKESPEARE_MOCK_NOVEL_ASSISTANT_KEY,
       seedProjects: seed.projects ?? [],
       seedNodes: seed.nodes ?? [],
     },

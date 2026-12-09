@@ -3,12 +3,14 @@ import {
   BrowserWindow,
   dialog,
   ipcMain,
+  shell,
   type FileFilter,
   type IpcMainInvokeEvent,
   type OpenDialogOptions,
 } from "electron";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import electronUpdater from "electron-updater";
 import { ApplicationError } from "@shakespeare/domain";
 import {
   SqliteBinderNodeRepository,
@@ -60,12 +62,21 @@ import {
   SaveNovelAssistantRequestSchema,
   UpdateBinderNodeSchema,
   UpdateProjectSchema,
+  UpdateStatusSchema,
   VoidResponseSchema,
 } from "@shakespeare/shared";
-import type { IpcResult } from "@shakespeare/shared";
+import type { IpcResult, UpdateStatus } from "@shakespeare/shared";
 import { planNovelStructure } from "@shakespeare/domain";
 import { CompilationService, sanitizeFileName } from "./compilation/compilation-service.js";
 import { renderPdfFromHtml } from "./compilation/render-pdf.js";
+import {
+  isAllowedExternalUrl,
+  isSameRendererDocument,
+} from "./navigation-policy.js";
+import {
+  UPDATE_ERROR,
+  UpdateService,
+} from "./updates/index.js";
 
 const currentDirectory = dirname(fileURLToPath(import.meta.url));
 
@@ -256,6 +267,7 @@ function registerIpcHandlers(
   searchRepository: SqliteBinderSearchRepository,
   novelAssistantRepository: SqliteNovelAssistantRepository,
   compilationService: CompilationService,
+  updateService: UpdateService,
 ): void {
   handleIpc(
     IPC_CHANNELS.getAppHealth,
@@ -427,7 +439,76 @@ function registerIpcHandlers(
       });
     },
   );
+  handleIpc(
+    IPC_CHANNELS.getUpdateStatus,
+    EmptyRequestSchema,
+    UpdateStatusSchema,
+    () => updateService.getStatus(),
+  );
+  handleIpc(
+    IPC_CHANNELS.downloadUpdate,
+    EmptyRequestSchema,
+    UpdateStatusSchema,
+    () => updateService.requestDownload(),
+  );
+  handleIpc(
+    IPC_CHANNELS.installUpdate,
+    EmptyRequestSchema,
+    VoidResponseSchema,
+    () => updateService.requestInstall(),
+  );
 }
+
+function broadcastUpdateStatus(status: UpdateStatus): void {
+  const payload = UpdateStatusSchema.parse(status);
+  for (const window of BrowserWindow.getAllWindows()) {
+    if (!window.webContents.isDestroyed()) {
+      window.webContents.send(IPC_CHANNELS.updateStatus, payload);
+    }
+  }
+}
+
+function logUpdateEvent(event: string, error: unknown): void {
+  process.stderr.write(
+    `${JSON.stringify({
+      level: "warn",
+      event,
+      errorName: error instanceof Error ? error.name : "UnknownError",
+      errorMessage: error instanceof Error ? error.message : String(error),
+    })}\n`,
+  );
+}
+
+/**
+ * Creates the updater service and bridges electron-updater events into it.
+ * Downloads and installs are never automatic: the renderer must request them.
+ */
+function createUpdateService(): UpdateService {
+  // electron-updater is CommonJS: named imports fail under the ESM main bundle.
+  const { autoUpdater } = electronUpdater;
+  autoUpdater.autoDownload = false;
+  autoUpdater.autoInstallOnAppQuit = false;
+
+  const service = new UpdateService({
+    updater: autoUpdater,
+    currentVersion: app.getVersion(),
+    supported: app.isPackaged,
+    onStatusChange: broadcastUpdateStatus,
+    onError: logUpdateEvent,
+  });
+
+  autoUpdater.on("checking-for-update", () => service.report({ type: "checking" }));
+  autoUpdater.on("update-available", (info: unknown) => service.reportAvailable(info));
+  autoUpdater.on("update-not-available", () => service.report({ type: "not-available" }));
+  autoUpdater.on("download-progress", (progress: { percent: number }) =>
+    service.report({ type: "progress", percent: progress.percent }),
+  );
+  autoUpdater.on("update-downloaded", (info: unknown) => service.reportDownloaded(info));
+  autoUpdater.on("error", () => service.report({ type: "error", error: UPDATE_ERROR }));
+
+  return service;
+}
+
 
 function createWindow(): void {
   const window = new BrowserWindow({
@@ -444,11 +525,34 @@ function createWindow(): void {
   });
 
   const rendererUrl = process.env.SHAKESPEARE_RENDERER_URL;
-  if (rendererUrl) {
-    void window.loadURL(rendererUrl);
-  } else {
-    void window.loadFile(join(currentDirectory, "renderer", "index.html"));
-  }
+  const rendererDocument =
+    rendererUrl ??
+    pathToFileURL(join(currentDirectory, "renderer", "index.html")).href;
+
+  window.webContents.setWindowOpenHandler(({ url }) => {
+    if (isAllowedExternalUrl(url)) {
+      void shell.openExternal(url);
+    }
+    return { action: "deny" };
+  });
+
+  window.webContents.on("will-navigate", (event, url) => {
+    if (isSameRendererDocument(url, rendererDocument)) {
+      return;
+    }
+    event.preventDefault();
+    if (isAllowedExternalUrl(url)) {
+      void shell.openExternal(url);
+    }
+  });
+
+  const windowSession = window.webContents.session;
+  windowSession.setPermissionRequestHandler((_webContents, _permission, callback) => {
+    callback(false);
+  });
+  windowSession.setPermissionCheckHandler(() => false);
+
+  void window.loadURL(rendererDocument);
 }
 
 app
@@ -459,6 +563,7 @@ app
     );
     const binderNodeRepository = new SqliteBinderNodeRepository(database);
     const projectRepository = new SqliteProjectRepository(database);
+    const updateService = createUpdateService();
     registerIpcHandlers(
       projectRepository,
       binderNodeRepository,
@@ -470,8 +575,10 @@ app
         binderNodes: binderNodeRepository,
         renderPdf: renderPdfFromHtml,
       }),
+      updateService,
     );
     createWindow();
+    void updateService.checkOnStartup();
 
     app.on("activate", () => {
       if (BrowserWindow.getAllWindows().length === 0) {

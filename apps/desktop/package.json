@@ -11,13 +11,15 @@
     "dev": "concurrently -k \"tsc -p tsconfig.json --watch\" \"wait-on dist/main.js && cross-env SHAKESPEARE_RENDERER_URL=http://127.0.0.1:5173 electron .\"",
     "build": "tsc -p tsconfig.json && node scripts/copy-renderer.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "package": "electron-builder --publish never",
+    "icons": "node scripts/generate-icons.mjs",
+    "package": "pnpm --filter @shakespeare/renderer run build && pnpm run build && electron-builder --publish never",
     "postinstall": "electron-builder install-app-deps"
   },
   "dependencies": {
     "@shakespeare/domain": "workspace:*",
     "@shakespeare/infra": "workspace:*",
-    "@shakespeare/shared": "workspace:*"
+    "@shakespeare/shared": "workspace:*",
+    "electron-updater": "^6.8.11"
   },
   "devDependencies": {
     "@shakespeare/renderer": "workspace:*",
@@ -26,6 +28,9 @@
     "electron": "^45.0.0",
     "electron-builder": "^26.18.0",
     "electron-builder-squirrel-windows": "^26.18.0",
+    "jszip": "3.10.2",
+    "png2icons": "^2.0.1",
+    "saxes": "6.0.0",
     "typescript": "^5.7.2",
     "wait-on": "^8.0.1"
   },
@@ -40,14 +45,56 @@
       "package.json"
     ],
     "asar": true,
+    "publish": {
+      "provider": "github",
+      "owner": "Djpu94",
+      "repo": "-shakespeare-desktop",
+      "releaseType": "draft"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "icon": "build/icon.icns",
+      "category": "public.app-category.productivity",
+      "hardenedRuntime": true
+    },
     "linux": {
       "target": [
-        "AppImage"
+        "AppImage",
+        "deb"
       ],
       "executableName": "shakespeare",
       "category": "Office",
       "icon": "build/icon.png",
       "syncDesktopName": true
+    },
+    "deb": {
+      "maintainer": "Daniel Perez"
     }
   }
 }

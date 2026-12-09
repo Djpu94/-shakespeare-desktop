@@ -39,4 +39,12 @@ export type {
   NovelAssistantRepository,
 } from "./novel-assistant-repository.js";
 export { NOVEL_PLAN_ROOT_TITLE, planNovelStructure } from "./novel-structure-planner.js";
+export {
+  FICTION_ENTRY_KINDS,
+  buildNarrativeOutline,
+  listFictionEntries,
+  type FictionEntryKind,
+  type FictionNode,
+  type NarrativeOutlineItem,
+} from "./fiction/fiction-structure.js";
 export type { ProjectRepository } from "./project-repository.js";

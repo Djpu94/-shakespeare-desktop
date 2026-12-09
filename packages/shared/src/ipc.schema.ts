@@ -40,6 +40,7 @@ import {
   type NovelStructureGenerationResult,
   type NovelStructureNode,
 } from "./novel-assistant.schema.js";
+import type { UpdateStatus } from "./update.schema.js";
 
 export const IPC_CHANNELS = {
   getAppHealth: "app:get-health",
@@ -68,6 +69,10 @@ export const IPC_CHANNELS = {
   previewCompilation: "compilation:preview",
   exportCompilation: "compilation:export",
   compilationProgress: "compilation:progress",
+  getUpdateStatus: "update:get-status",
+  downloadUpdate: "update:download",
+  installUpdate: "update:install",
+  updateStatus: "update:status",
 } as const;
 
 export const AppHealthRequestSchema = z.object({}).strict();
@@ -204,4 +209,12 @@ export interface ShakespeareApi {
   onCompilationProgress(
     listener: (progress: CompilationProgress) => void,
   ): () => void;
+  /** Current state of the auto-updater. Never throws; failures are reported as `error` state. */
+  getUpdateStatus(): Promise<IpcResult<UpdateStatus>>;
+  /** Starts downloading an available update. Only runs after explicit user action. */
+  downloadUpdate(): Promise<IpcResult<UpdateStatus>>;
+  /** Quits the app and installs a downloaded update. Only runs after explicit user action. */
+  installUpdate(): Promise<IpcResult<void>>;
+  /** Subscribes to updater status changes. Returns an unsubscribe function. */
+  onUpdateStatus(listener: (status: UpdateStatus) => void): () => void;
 }

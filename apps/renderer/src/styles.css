@@ -393,6 +393,19 @@ p {
   border-bottom: 1px solid var(--color-border-soft);
 }
 
+.brand-lockup {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.brand-mark {
+  width: 1.5em;
+  height: 1.5em;
+  flex-shrink: 0;
+  color: var(--color-text-accent);
+}
+
 .sidebar-brand {
   margin: 0;
   color: var(--color-text-subtle);
@@ -2094,13 +2107,28 @@ textarea {
   cursor: pointer;
 }
 
+.outliner-sort:hover {
+  color: var(--color-text);
+}
+
 .outliner-resizer {
   position: absolute;
   top: 0;
   right: 0;
   bottom: 0;
-  width: 6px;
+  width: 8px;
+  border-inline-end: 2px solid transparent;
   cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.outliner-resizer:hover {
+  border-inline-end-color: var(--color-border-tan);
+}
+
+.outliner-resizer:focus-visible {
+  border-inline-end-color: var(--color-focus-row);
 }
 
 .outliner-row {
@@ -2121,8 +2149,15 @@ textarea {
   white-space: nowrap;
 }
 
+.outliner-cell-content {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
 .outliner-title-prefix {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 0.25rem;
 }
@@ -2143,7 +2178,8 @@ textarea {
 
 .outliner-cell-button,
 .outliner-cell-text {
-  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2162,12 +2198,17 @@ textarea {
 
 .outliner-cell-input,
 .outliner-td select {
+  min-width: 0;
   max-width: 100%;
   border: 1px solid var(--color-border-tan);
   border-radius: 0.35rem;
   padding: 0.2rem 0.4rem;
   font: inherit;
   background: var(--color-field);
+}
+
+.outliner-cell-input {
+  flex: 1 1 auto;
 }
 
 .outliner-open {
@@ -2181,6 +2222,7 @@ textarea {
   font-size: 0.8rem;
   cursor: pointer;
 }
+
 
 @media (max-width: 720px) {
   .outliner {

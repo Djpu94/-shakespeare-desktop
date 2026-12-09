@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Pergamino — icono de documento</title>
+  <g fill="none" stroke="#2B1D0E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M18 12 H46 V52 H18 Z" fill="#F4EBD0"/>
+    <path d="M18 12 C12 12 12 20 18 20"/>
+    <path d="M46 52 C52 52 52 44 46 44"/>
+    <path d="M24 24 H40"/>
+    <path d="M24 31 H40"/>
+    <path d="M24 38 H34"/>
+  </g>
+  <path d="M40 46 L56 30" stroke="#B8860B" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M56 30 L60 22 L52 26 Z" fill="#B8860B"/>
+</svg>

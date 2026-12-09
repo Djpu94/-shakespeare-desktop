@@ -659,34 +659,37 @@ export function OutlinerView({
                           : undefined
                       }
                     >
-                      {column.id === "title" && (
-                        <span className="outliner-title-prefix">
-                          {row.hasChildren ? (
+                      <div className="outliner-cell-content">
+                        {column.id === "title" && (
+                          <span className="outliner-title-prefix">
+                            {row.hasChildren ? (
+                              <button
+                                type="button"
+                                className="outliner-toggle"
+                                aria-expanded={row.expanded}
+                                aria-label={`${row.expanded ? "Contraer" : "Expandir"} «${row.node.title}»`}
+                                onClick={() => toggleExpanded(row.node.id)}
+                              >
+                                {row.expanded ? "▾" : "▸"}
+                              </button>
+                            ) : (
+                              <span className="outliner-toggle-spacer" />
+                            )}
+                          </span>
+                        )}
+                        {renderCell(row, column.id)}
+                        {column.id === "title" &&
+                          row.node.kind !== "folder" && (
                             <button
                               type="button"
-                              className="outliner-toggle"
-                              aria-expanded={row.expanded}
-                              aria-label={`${row.expanded ? "Contraer" : "Expandir"} «${row.node.title}»`}
-                              onClick={() => toggleExpanded(row.node.id)}
+                              className="outliner-open"
+                              aria-label={`Abrir «${row.node.title}» en el editor`}
+                              onClick={() => onOpenNode(row.node)}
                             >
-                              {row.expanded ? "▾" : "▸"}
+                              Abrir
                             </button>
-                          ) : (
-                            <span className="outliner-toggle-spacer" />
                           )}
-                        </span>
-                      )}
-                      {renderCell(row, column.id)}
-                      {column.id === "title" && row.node.kind !== "folder" && (
-                        <button
-                          type="button"
-                          className="outliner-open"
-                          aria-label={`Abrir «${row.node.title}» en el editor`}
-                          onClick={() => onOpenNode(row.node)}
-                        >
-                          Abrir
-                        </button>
-                      )}
+                      </div>
                     </td>
                   ))}
                 </tr>

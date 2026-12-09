@@ -5,6 +5,7 @@ import {
   type IPC_CHANNELS,
   type IpcResult,
   type ShakespeareApi,
+  type UpdateStatus,
 } from "@shakespeare/shared";
 
 const channels = {
@@ -34,6 +35,10 @@ const channels = {
   previewCompilation: "compilation:preview",
   exportCompilation: "compilation:export",
   compilationProgress: "compilation:progress",
+  getUpdateStatus: "update:get-status",
+  downloadUpdate: "update:download",
+  installUpdate: "update:install",
+  updateStatus: "update:status",
 } satisfies typeof IPC_CHANNELS;
 
 function invoke<Response>(
@@ -92,6 +97,17 @@ const shakespeareApi: ShakespeareApi = {
     ipcRenderer.on(channels.compilationProgress, handler);
     return () => {
       ipcRenderer.removeListener(channels.compilationProgress, handler);
+    };
+  },
+  getUpdateStatus: () => invoke(channels.getUpdateStatus, {}),
+  downloadUpdate: () => invoke(channels.downloadUpdate, {}),
+  installUpdate: () => invoke(channels.installUpdate, {}),
+  onUpdateStatus: (listener) => {
+    const handler = (_event: IpcRendererEvent, status: UpdateStatus) =>
+      listener(status);
+    ipcRenderer.on(channels.updateStatus, handler);
+    return () => {
+      ipcRenderer.removeListener(channels.updateStatus, handler);
     };
   },
 };

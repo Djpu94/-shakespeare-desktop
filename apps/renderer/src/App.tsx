@@ -33,12 +33,14 @@ import {
   useMatchMedia,
 } from "./features/inspector/index.js";
 import { CorkboardView } from "./features/corkboard/CorkboardView.js";
+import { FictionPanel } from "./features/fiction/FictionPanel.js";
 import { OutlinerView } from "./features/outliner/OutlinerView.js";
 import { OutlinerColumnWidthStore } from "./features/outliner/outliner-model.js";
 import { SnapshotsPanel } from "./features/snapshots/SnapshotsPanel.js";
 import { GlobalSearchOverlay } from "./features/search/GlobalSearchOverlay.js";
 import { NovelAssistantDialog } from "./features/novel-assistant/NovelAssistantDialog.js";
 import { CompilationDialog } from "./features/compilation/CompilationDialog.js";
+import { UpdateNotice } from "./features/updates/UpdateNotice.js";
 import { getErrorMessage, unwrapIpcResult } from "./lib/ipc-result.js";
 import {
   ThemePreferenceStore,
@@ -47,6 +49,7 @@ import {
 } from "./lib/theme-preference.js";
 import { ThemeSelect } from "./components/ThemeSelect.js";
 import { InlineAlert } from "./components/InlineAlert.js";
+import { BrandMark } from "./components/BrandMark.js";
 
 type WorkspaceSection =
   "writing" | "outliner" | "characters" | "places" | "plot";
@@ -643,6 +646,8 @@ export function App() {
         <InlineAlert className="error-message" message={errorMessage} />
       )}
 
+      <UpdateNotice />
+
       {project !== null && isSearchOpen && (
         <GlobalSearchOverlay
           api={window.shakespeare}
@@ -655,7 +660,10 @@ export function App() {
       {project === null ? (
         <div className="projects-screen">
           <aside className="projects-sidebar" aria-label="Navegación">
-            <h1 className="projects-brand">Shakespeare</h1>
+            <h1 className="projects-brand brand-lockup">
+              <BrandMark className="brand-mark" />
+              Shakespeare
+            </h1>
             <nav>
               <p aria-current="page" className="projects-nav-item">
                 Proyectos
@@ -900,7 +908,10 @@ export function App() {
             primary={
               <aside aria-label="Panel del proyecto" className="sidebar">
                 <div className="sidebar-project">
-                  <p className="sidebar-brand">Shakespeare</p>
+                  <p className="sidebar-brand brand-lockup">
+                    <BrandMark className="brand-mark" />
+                    Shakespeare
+                  </p>
                   <p className="sidebar-project-name">
                     <span className="sidebar-project-label">Proyecto:</span>{" "}
                     {project.name}
@@ -1116,19 +1127,14 @@ export function App() {
                       widthStore={outlinerWidthStore}
                     />
                   ) : (
-                    <section className="coming-soon" aria-live="polite">
-                      <p className="eyebrow">Organización de ficción</p>
-                      <h2>
-                        {
-                          fictionSections.find((item) => item.id === section)
-                            ?.label
-                        }
-                      </h2>
-                      <p>
-                        Esta sección estará disponible próximamente. Tu
-                        manuscrito y su contenido siguen intactos.
-                      </p>
-                    </section>
+                    <FictionPanel
+                      key={section}
+                      api={window.shakespeare}
+                      nodes={nodes}
+                      onNodesChange={handleNodesChange}
+                      projectId={project.id}
+                      section={section}
+                    />
                   )}
                 </div>
                 {inspectorElement}

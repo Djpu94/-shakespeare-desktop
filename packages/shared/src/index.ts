@@ -58,7 +58,9 @@ export {
   DocumentLabelColorSchema,
   DocumentMetadataSchema,
   DocumentStatusSchema,
+  DocumentTagsSchema,
   MAX_DOCUMENT_SYNOPSIS_LENGTH,
+  MAX_DOCUMENT_TAGS,
 } from "./document-metadata.schema.js";
 export type {
   DocumentLabelColor,
@@ -133,6 +135,17 @@ export type {
   NovelStructureGenerationResult,
   NovelStructureNode,
 } from "./novel-assistant.schema.js";
+export {
+  UPDATE_STATES,
+  UpdateStateSchema,
+  UpdateStatusSchema,
+  UpdaterVersionInfoSchema,
+} from "./update.schema.js";
+export type {
+  UpdateState,
+  UpdateStatus,
+  UpdaterVersionInfo,
+} from "./update.schema.js";
 export {
   AppHealthRequestSchema,
   AppHealthResponseSchema,
