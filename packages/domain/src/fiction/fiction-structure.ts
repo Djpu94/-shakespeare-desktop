@@ -26,7 +26,10 @@ const MANUSCRIPT_OUTLINE_KINDS: readonly BinderNodeKind[] = [
   "document",
 ];
 
-function compareByTitle(left: FictionNode, right: FictionNode): number {
+function compareByTitle(
+  left: Pick<FictionNode, "title">,
+  right: Pick<FictionNode, "title">,
+): number {
   return left.title.localeCompare(right.title, "es", { sensitivity: "base" });
 }
 
@@ -36,6 +39,86 @@ export function listFictionEntries<T extends FictionNode>(
   kind: FictionEntryKind,
 ): T[] {
   return nodes.filter((node) => node.kind === kind).sort(compareByTitle);
+}
+
+export type FictionLinkNode = Pick<
+  BinderNode,
+  "id" | "kind" | "title" | "metadata"
+>;
+
+export interface FictionLinks {
+  characterIds: string[];
+  locationIds: string[];
+}
+
+function readIdList(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === "string")
+    : [];
+}
+
+/** Character and location ids a plot note points to. Missing or malformed lists read as empty. */
+export function readPlotLinks(node: Pick<FictionLinkNode, "metadata">): FictionLinks {
+  return {
+    characterIds: readIdList(node.metadata.characterIds),
+    locationIds: readIdList(node.metadata.locationIds),
+  };
+}
+
+/** Plot notes where the given character appears. */
+export function listPlotsLinkingCharacter<T extends FictionLinkNode>(
+  nodes: readonly T[],
+  characterId: string,
+): T[] {
+  return nodes.filter(
+    (node) =>
+      node.kind === "plot" &&
+      readPlotLinks(node).characterIds.includes(characterId),
+  );
+}
+
+/** Plot notes that take place at the given location. */
+export function listPlotsLinkingLocation<T extends FictionLinkNode>(
+  nodes: readonly T[],
+  locationId: string,
+): T[] {
+  return nodes.filter(
+    (node) =>
+      node.kind === "plot" &&
+      readPlotLinks(node).locationIds.includes(locationId),
+  );
+}
+
+/** Characters that appear in at least one plot note linked to the location, ordered by title. */
+export function listCharactersAtLocation<T extends FictionLinkNode>(
+  nodes: readonly T[],
+  locationId: string,
+): T[] {
+  const characterIds = new Set(
+    listPlotsLinkingLocation(nodes, locationId).flatMap(
+      (plot) => readPlotLinks(plot).characterIds,
+    ),
+  );
+  return nodes
+    .filter((node) => node.kind === "character" && characterIds.has(node.id))
+    .sort(compareByTitle);
+}
+
+/**
+ * Ids referenced by a plot note that do not exist as a character or location
+ * in the given project nodes.
+ */
+export function findMissingFictionLinks(
+  links: FictionLinks,
+  nodes: readonly FictionLinkNode[],
+): FictionLinks {
+  const byId = new Map(nodes.map((node) => [node.id, node.kind]));
+  return {
+    characterIds: links.characterIds.filter(
+      (id) => byId.get(id) !== "character",
+    ),
+    locationIds: links.locationIds.filter((id) => byId.get(id) !== "location"),
+  };
 }
 
 /**

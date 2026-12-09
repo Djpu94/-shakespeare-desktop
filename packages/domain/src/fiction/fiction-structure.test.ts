@@ -2,9 +2,26 @@ import type { BinderNodeKind } from "@shakespeare/shared";
 import { describe, expect, it } from "vitest";
 import {
   buildNarrativeOutline,
+  findMissingFictionLinks,
+  listCharactersAtLocation,
   listFictionEntries,
+  listPlotsLinkingCharacter,
+  type FictionLinkNode,
   type FictionNode,
 } from "./fiction-structure.js";
+
+const ANA = "00000000-0000-4000-8000-000000000001";
+const BAR = "00000000-0000-4000-8000-000000000002";
+const MISSING = "00000000-0000-4000-8000-000000000003";
+
+function linkNode(
+  id: string,
+  kind: BinderNodeKind,
+  title: string,
+  metadata: FictionLinkNode["metadata"] = {},
+): FictionLinkNode {
+  return { id, kind, title, metadata };
+}
 
 function node(
   id: string,
@@ -35,6 +52,43 @@ describe("fiction entries", () => {
     expect(listFictionEntries(nodes, "plot").map((item) => item.id)).toEqual([
       "p1",
     ]);
+  });
+});
+
+describe("plot links", () => {
+  const nodes: FictionLinkNode[] = [
+    linkNode(ANA, "character", "Ana"),
+    linkNode(BAR, "character", "Bruno"),
+    linkNode("v1", "location", "Venecia"),
+    linkNode("p1", "plot", "Boda", {
+      characterIds: [ANA],
+      locationIds: ["v1"],
+    }),
+    linkNode("p2", "plot", "Huida", { characterIds: [ANA, BAR] }),
+  ];
+
+  it("lists the plot notes where a character appears", () => {
+    expect(listPlotsLinkingCharacter(nodes, ANA).map((item) => item.id)).toEqual(
+      ["p1", "p2"],
+    );
+  });
+
+  it("lists the characters present at a location through its plots", () => {
+    expect(listCharactersAtLocation(nodes, "v1").map((item) => item.id)).toEqual(
+      [ANA],
+    );
+  });
+
+  it("reports link ids that do not point to a node of the expected kind", () => {
+    expect(
+      findMissingFictionLinks(
+        { characterIds: [ANA, MISSING, "v1"], locationIds: [BAR, "v1"] },
+        nodes,
+      ),
+    ).toEqual({
+      characterIds: [MISSING, "v1"],
+      locationIds: [BAR],
+    });
   });
 });
 
