@@ -38,6 +38,7 @@ export interface InspectorSessionDependencies {
 
 interface OpenDocument {
   readonly nodeId: string;
+  readonly kind: BinderNode["kind"];
   /** Metadata from the last persisted node, including keys owned by other features. */
   baseMetadata: NodeMetadata;
 }
@@ -101,11 +102,12 @@ export class InspectorMetadataSession {
 
   /** Applies a partial change to the open draft and schedules a debounced save. */
   updateDraft(patch: Partial<DocumentMetadataDraft>): void {
-    if (this.document === null) {
+    const document = this.document;
+    if (document === null) {
       return;
     }
     this.draft = { ...this.draft, ...patch };
-    this.validationError = validateDocumentMetadataDraft(this.draft);
+    this.validationError = validateDocumentMetadataDraft(this.draft, document.kind);
     if (this.validationError === null) {
       this.controller.update(JSON.stringify(this.draft));
     }
@@ -142,7 +144,7 @@ export class InspectorMetadataSession {
       // so an echo of our own save cannot overwrite newer typing.
       if (!this.controller.hasPendingChanges()) {
         this.document.baseMetadata = node.metadata;
-        this.setDraft(readDocumentMetadataDraft(node.metadata));
+        this.setDraft(readDocumentMetadataDraft(node.metadata, node.kind));
       }
       return true;
     }
@@ -151,8 +153,12 @@ export class InspectorMetadataSession {
       return false;
     }
 
-    const draft = readDocumentMetadataDraft(node.metadata);
-    this.document = { nodeId: node.id, baseMetadata: node.metadata };
+    const draft = readDocumentMetadataDraft(node.metadata, node.kind);
+    this.document = {
+      nodeId: node.id,
+      kind: node.kind,
+      baseMetadata: node.metadata,
+    };
     this.controller.openDocument(node.id, JSON.stringify(draft));
     this.setDraft(draft);
     return true;

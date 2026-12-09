@@ -19,6 +19,15 @@ import {
   replaceNode,
   validateEntryTitle,
 } from "./fiction-entries.js";
+import {
+  readCharacterFields,
+  readLocationFields,
+  readPlotFields,
+  type FictionFieldsDraft,
+} from "./fiction-fields.js";
+import { CharacterEditor } from "./CharacterEditor.js";
+import { LocationEditor } from "./LocationEditor.js";
+import { PlotEditor } from "./PlotEditor.js";
 import { InlineAlert } from "../../components/InlineAlert.js";
 import "./fiction.css";
 
@@ -105,6 +114,44 @@ export function FictionPanel({
   });
 
   const saveStatus = snapshot.saveState;
+  const characters = listFictionEntries(nodes, "character");
+  const locations = listFictionEntries(nodes, "location");
+
+  function updateFields(patch: FictionFieldsDraft) {
+    session.updateDraft({
+      fields: { ...snapshot.draft.fields, ...patch },
+    });
+  }
+
+  function renderKindEditor() {
+    const fields = snapshot.draft.fields;
+    switch (copy.kind) {
+      case "character":
+        return (
+          <CharacterEditor
+            fields={readCharacterFields(fields)}
+            onChange={updateFields}
+          />
+        );
+      case "location":
+        return (
+          <LocationEditor
+            fields={readLocationFields(fields)}
+            onChange={updateFields}
+          />
+        );
+      case "plot":
+        return (
+          <PlotEditor
+            fields={readPlotFields(fields)}
+            characters={characters}
+            locations={locations}
+            onChange={updateFields}
+          />
+        );
+    }
+  }
+
 
   function select(node: BinderNode) {
     setErrorMessage(null);
@@ -344,6 +391,8 @@ export function FictionPanel({
                 }}
               />
             </label>
+
+            {renderKindEditor()}
 
             <label>
               Descripción

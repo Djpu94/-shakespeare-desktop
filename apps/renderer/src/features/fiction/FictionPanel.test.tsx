@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import type { BinderNode } from "@shakespeare/shared";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -45,7 +46,7 @@ const NODES: BinderNode[] = [
 function renderPanel(overrides: Partial<FictionPanelProps> = {}) {
   const api = {
     createBinderNode: vi.fn(),
-    updateBinderNode: vi.fn(),
+    updateBinderNode: vi.fn(async () => ({ ok: true, value: undefined })),
     deleteBinderNode: vi.fn(async () => ({ ok: true, value: undefined })),
     flushBinderMetadata: vi.fn(async () => ({ ok: true, value: undefined })),
   };
@@ -65,6 +66,13 @@ function renderPanel(overrides: Partial<FictionPanelProps> = {}) {
 afterEach(() => {
   cleanup();
 });
+
+/** Lets the inspector session finish opening the selected entry before the test edits it. */
+async function settle() {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
 
 describe("FictionPanel", () => {
   it("lists only the entries of the active section", () => {
@@ -141,5 +149,69 @@ describe("FictionPanel", () => {
     expect(document.activeElement).toBe(first);
     fireEvent.keyDown(list, { key: "End" });
     expect(document.activeElement).toBe(second);
+  });
+
+  it("shows character fields and saves an edited character field", async () => {
+    const { api } = renderPanel({ section: "characters" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Ana" }));
+    expect(screen.getByRole("group", { name: "Ficha del personaje" })).toBeTruthy();
+    await settle();
+    fireEvent.change(screen.getByLabelText("Edad"), {
+      target: { value: "34" },
+    });
+
+    await waitFor(() =>
+      expect(api.updateBinderNode).toHaveBeenCalledWith(
+        expect.objectContaining({
+          nodeId: ANNA_ID,
+          metadata: expect.objectContaining({ age: "34" }),
+        }),
+      ),
+    );
+  });
+
+  it("shows location fields and saves the selected location type", async () => {
+    const { api } = renderPanel({ section: "places" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Ciudad" }));
+    expect(screen.getByRole("group", { name: "Ficha del lugar" })).toBeTruthy();
+    await settle();
+    fireEvent.change(screen.getByLabelText("Tipo de lugar"), {
+      target: { value: "house" },
+    });
+
+    await waitFor(() =>
+      expect(api.updateBinderNode).toHaveBeenCalledWith(
+        expect.objectContaining({
+          nodeId: CITY_ID,
+          metadata: expect.objectContaining({ locationType: "house" }),
+        }),
+      ),
+    );
+  });
+
+  it("shows plot fields and saves links to existing characters", async () => {
+    const { api } = renderPanel({
+      section: "plot",
+      nodes: [
+        ...NODES,
+        fictionNode(NEW_ID, "plot", "Boda", 2),
+      ],
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Boda" }));
+    expect(screen.getByRole("group", { name: "Ficha de la trama" })).toBeTruthy();
+    await settle();
+    fireEvent.click(screen.getByLabelText("Ana"));
+
+    await waitFor(() =>
+      expect(api.updateBinderNode).toHaveBeenCalledWith(
+        expect.objectContaining({
+          nodeId: NEW_ID,
+          metadata: expect.objectContaining({ characterIds: [ANNA_ID] }),
+        }),
+      ),
+    );
   });
 });
