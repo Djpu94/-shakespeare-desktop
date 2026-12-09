@@ -65,8 +65,14 @@ import {
   UpdateStatusSchema,
   VoidResponseSchema,
 } from "@shakespeare/shared";
-import type { IpcResult, UpdateStatus } from "@shakespeare/shared";
+import type {
+  BinderNode,
+  IpcResult,
+  UpdateBinderNodeInput,
+  UpdateStatus,
+} from "@shakespeare/shared";
 import { planNovelStructure } from "@shakespeare/domain";
+import { assertFictionMetadata } from "./fiction-metadata-guard.js";
 import { CompilationService, sanitizeFileName } from "./compilation/compilation-service.js";
 import { renderPdfFromHtml } from "./compilation/render-pdf.js";
 import {
@@ -260,6 +266,21 @@ function handleSyncIpc<Request, Response>(
   });
 }
 
+function updateBinderNodeChecked(
+  binderNodeRepository: SqliteBinderNodeRepository,
+  input: UpdateBinderNodeInput,
+): BinderNode {
+  if (input.metadata !== undefined) {
+    const current = binderNodeRepository.findById(input.nodeId);
+    if (current !== undefined) {
+      assertFictionMetadata(current.kind, input.metadata, () =>
+        binderNodeRepository.findByProjectId(current.projectId),
+      );
+    }
+  }
+  return binderNodeRepository.update(input);
+}
+
 function registerIpcHandlers(
   projectRepository: SqliteProjectRepository,
   binderNodeRepository: SqliteBinderNodeRepository,
@@ -309,7 +330,12 @@ function registerIpcHandlers(
     IPC_CHANNELS.createBinderNode,
     CreateBinderNodeSchema,
     BinderNodeSchema,
-    (input) => binderNodeRepository.create(input),
+    (input) => {
+      assertFictionMetadata(input.kind, input.metadata, () =>
+        binderNodeRepository.findByProjectId(input.projectId),
+      );
+      return binderNodeRepository.create(input);
+    },
   );
   handleIpc(
     IPC_CHANNELS.listBinderNodes,
@@ -321,7 +347,7 @@ function registerIpcHandlers(
     IPC_CHANNELS.updateBinderNode,
     UpdateBinderNodeSchema,
     BinderNodeSchema,
-    (input) => binderNodeRepository.update(input),
+    (input) => updateBinderNodeChecked(binderNodeRepository, input),
   );
   handleIpc(
     IPC_CHANNELS.deleteBinderNode,
@@ -345,7 +371,8 @@ function registerIpcHandlers(
     IPC_CHANNELS.flushBinderMetadata,
     FlushBinderMetadataRequestSchema,
     BinderNodeSchema,
-    ({ nodeId, metadata }) => binderNodeRepository.update({ nodeId, metadata }),
+    ({ nodeId, metadata }) =>
+      updateBinderNodeChecked(binderNodeRepository, { nodeId, metadata }),
   );
   handleIpc(
     IPC_CHANNELS.createDocumentSnapshot,
