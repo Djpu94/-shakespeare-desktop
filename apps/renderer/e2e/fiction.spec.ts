@@ -69,6 +69,52 @@ test("keeps fichas created, edited and deleted after reloading the app", async (
   await expect(places.getByRole("button", { name: "Puerto" })).toHaveCount(0);
 });
 
+test("creates one entry of each kind and edits its own fields", async ({
+  page,
+}) => {
+  await installShakespeareMock(page);
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Crear un proyecto" }).click();
+  await page.getByLabel("Nombre del proyecto").fill("Novela por tipos");
+  await page.getByLabel("Modo de escritura").selectOption("fiction");
+  await page.getByRole("button", { name: "Crear proyecto" }).click();
+
+  const sections = page.getByRole("navigation", {
+    name: "Secciones del proyecto",
+  });
+
+  await sections.getByRole("button", { name: "Personajes" }).click();
+  await page.getByLabel("Nombre del personaje").fill("Ana");
+  await page.getByRole("button", { name: "Crear", exact: true }).click();
+  await page.getByRole("list", { name: "Personajes" }).getByRole("button", { name: "Ana" }).click();
+  await expect(
+    page.getByRole("group", { name: "Ficha del personaje" }),
+  ).toBeVisible();
+  await page.getByLabel("Edad", { exact: true }).fill("34");
+  await waitForStoredState(page, true, '"age":"34"');
+
+  await sections.getByRole("button", { name: "Lugares" }).click();
+  await page.getByLabel("Nombre del lugar").fill("Puerto");
+  await page.getByRole("button", { name: "Crear", exact: true }).click();
+  await page.getByRole("list", { name: "Lugares" }).getByRole("button", { name: "Puerto" }).click();
+  await expect(
+    page.getByRole("group", { name: "Ficha del lugar" }),
+  ).toBeVisible();
+  await page.getByLabel("Tipo de lugar").selectOption("house");
+  await waitForStoredState(page, true, '"locationType":"house"');
+
+  await sections.getByRole("button", { name: "Trama" }).click();
+  await page.getByLabel("Nombre de la nota de trama").fill("Llegada");
+  await page.getByRole("button", { name: "Crear", exact: true }).click();
+  await page.getByRole("list", { name: "Trama" }).getByRole("button", { name: "Llegada" }).click();
+  await expect(
+    page.getByRole("group", { name: "Ficha de la trama" }),
+  ).toBeVisible();
+  await page.getByLabel("Consecuencias").fill("Ana zarpa al amanecer");
+  await waitForStoredState(page, true, "Ana zarpa al amanecer");
+});
+
 test("shows Ficción sections only in fiction mode and keeps their data across mode changes", async ({
   page,
 }) => {
