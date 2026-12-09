@@ -68,6 +68,30 @@ export type {
   DocumentStatus,
 } from "./document-metadata.schema.js";
 export {
+  CharacterFieldsSchema,
+  FICTION_FIELD_SCHEMAS,
+  FICTION_NODE_KINDS,
+  LOCATION_TYPES,
+  LocationFieldsSchema,
+  MAX_FICTION_LINKS,
+  MAX_FICTION_SHORT_TEXT_LENGTH,
+  MAX_FICTION_TEXT_LENGTH,
+  PLOT_BEAT_STATUSES,
+  PLOT_BEAT_TYPES,
+  PlotFieldsSchema,
+  isFictionNodeKind,
+  validateFictionFields,
+} from "./fiction-metadata.schema.js";
+export type {
+  CharacterFields,
+  FictionNodeKind,
+  LocationFields,
+  LocationType,
+  PlotBeatStatus,
+  PlotBeatType,
+  PlotFields,
+} from "./fiction-metadata.schema.js";
+export {
   CreateAutomaticDocumentSnapshotSchema,
   CreateManualDocumentSnapshotSchema,
   DocumentSnapshotDetailSchema,
