@@ -39,12 +39,20 @@ jobs:
           curl -fsSL -o epubcheck.zip https://github.com/w3c/epubcheck/releases/download/v5.1.0/epubcheck-5.1.0.zip
           unzip -q epubcheck.zip -d epubcheck
           java -jar epubcheck/epubcheck-5.1.0/epubcheck.jar "$RUNNER_TEMP/compilation/compilation-sample.epub"
-      - name: Integration tests
+      - name: Install Chromium for PDF sample
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Integration tests (generates and validates PDF and DOCX samples)
         run: pnpm test:integration
+        env:
+          COMPILATION_ARTIFACTS_DIR: ${{ runner.temp }}/compilation
+      - name: Verify exported samples exist
+        run: |
+          test -s "$RUNNER_TEMP/compilation/compilation-sample.docx"
+          test -s "$RUNNER_TEMP/compilation/compilation-sample.pdf"
+          head -c 5 "$RUNNER_TEMP/compilation/compilation-sample.pdf" | grep -q '%PDF-'
       - name: E2E smoke tests
         run: |
           pnpm --filter @shakespeare/renderer build
-          pnpm exec playwright install --with-deps chromium
           pnpm test:e2e
       - name: Dependency audit
         run: pnpm audit --audit-level=high
