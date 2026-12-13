@@ -5,7 +5,9 @@ import type { EpubFile } from "@shakespeare/domain";
  * Packs EPUB files into a ZIP container. `mimetype` must be the first entry and
  * stored without compression so that readers can identify the file.
  */
-export async function createEpubArchive(files: readonly EpubFile[]): Promise<Buffer> {
+export async function createEpubArchive(
+  files: readonly EpubFile[],
+): Promise<Buffer> {
   const zip = new JSZip();
   for (const file of files) {
     const stored = file.path === "mimetype";

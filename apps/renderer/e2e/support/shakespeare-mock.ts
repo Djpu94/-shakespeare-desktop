@@ -1,5 +1,11 @@
 import type { Page } from "@playwright/test";
-import type { BinderNode, Project } from "@shakespeare/shared";
+import { createEmptyNovelAssistantAnswers } from "@shakespeare/shared";
+import type {
+  BinderNode,
+  NovelAssistantAnswers,
+  NovelAssistantProgress,
+  Project,
+} from "@shakespeare/shared";
 
 export const SHAKESPEARE_MOCK_STORAGE_KEY = "shakespeare.e2e.state.v1";
 export const SHAKESPEARE_MOCK_FAIL_NEXT_MOVE_KEY =
@@ -40,6 +46,7 @@ export async function installShakespeareMock(
       writeLogKey,
       seedProjects,
       seedNodes,
+      emptyNovelAssistantAnswers,
     }) => {
       interface MockProject {
         id: string;
@@ -409,27 +416,76 @@ export async function installShakespeareMock(
           }),
 
         createDocumentSnapshot: async () =>
-          fail("INVALID_OPERATION", "Snapshots are not available in the e2e mock."),
+          fail(
+            "INVALID_OPERATION",
+            "Snapshots are not available in the e2e mock.",
+          ),
         createAutomaticDocumentSnapshot: async () =>
-          fail("INVALID_OPERATION", "Snapshots are not available in the e2e mock."),
+          fail(
+            "INVALID_OPERATION",
+            "Snapshots are not available in the e2e mock.",
+          ),
         listDocumentSnapshots: async () => ok([]),
         getDocumentSnapshot: async () =>
           fail("NOT_FOUND", "Snapshot was not found in the e2e mock."),
         restoreDocumentSnapshot: async () =>
-          fail("INVALID_OPERATION", "Snapshots are not available in the e2e mock."),
+          fail(
+            "INVALID_OPERATION",
+            "Snapshots are not available in the e2e mock.",
+          ),
 
-        getNovelAssistant: async () =>
-          fail("INVALID_OPERATION", "The novel assistant is not available in the e2e mock."),
-        saveNovelAssistant: async () =>
-          fail("INVALID_OPERATION", "The novel assistant is not available in the e2e mock."),
+        getNovelAssistant: async (projectId: string) => {
+          const saved = localStorage.getItem(
+            `${storageKey}.novel-assistant.${projectId}`,
+          );
+          const progress: NovelAssistantProgress =
+            saved === null
+              ? {
+                  projectId,
+                  currentStep: 1,
+                  answers: emptyNovelAssistantAnswers,
+                  generatedAt: null,
+                  updatedAt: now(),
+                }
+              : JSON.parse(saved);
+          return ok(progress);
+        },
+        saveNovelAssistant: async (input: {
+          projectId: string;
+          currentStep: number;
+          answers: NovelAssistantAnswers;
+        }) => {
+          const progress: NovelAssistantProgress = {
+            ...input,
+            generatedAt: null,
+            updatedAt: now(),
+          };
+          localStorage.setItem(
+            `${storageKey}.novel-assistant.${input.projectId}`,
+            JSON.stringify(progress),
+          );
+          return ok(progress);
+        },
         previewNovelStructure: async () =>
-          fail("INVALID_OPERATION", "The novel assistant is not available in the e2e mock."),
+          fail(
+            "INVALID_OPERATION",
+            "The novel assistant is not available in the e2e mock.",
+          ),
         generateNovelStructure: async () =>
-          fail("INVALID_OPERATION", "The novel assistant is not available in the e2e mock."),
+          fail(
+            "INVALID_OPERATION",
+            "The novel assistant is not available in the e2e mock.",
+          ),
         previewCompilation: async () =>
-          fail("INVALID_OPERATION", "Compilation is not available in the e2e mock."),
+          fail(
+            "INVALID_OPERATION",
+            "Compilation is not available in the e2e mock.",
+          ),
         exportCompilation: async () =>
-          fail("INVALID_OPERATION", "Compilation is not available in the e2e mock."),
+          fail(
+            "INVALID_OPERATION",
+            "Compilation is not available in the e2e mock.",
+          ),
         onCompilationProgress: () => () => undefined,
 
         flushBinderContent: (input: { nodeId: string; content: string }) => {
@@ -569,6 +625,7 @@ export async function installShakespeareMock(
       writeLogKey: SHAKESPEARE_MOCK_WRITE_LOG_KEY,
       seedProjects: seed.projects ?? [],
       seedNodes: seed.nodes ?? [],
+      emptyNovelAssistantAnswers: createEmptyNovelAssistantAnswers(),
     },
   );
 }

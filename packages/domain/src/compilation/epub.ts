@@ -91,7 +91,9 @@ function packageOpf(
         `    <item id="${page.id}" href="${page.href}" media-type="application/xhtml+xml"/>`,
     )
     .join("\n");
-  const spine = pages.map((page) => `    <itemref idref="${page.id}"/>`).join("\n");
+  const spine = pages
+    .map((page) => `    <itemref idref="${page.id}"/>`)
+    .join("\n");
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="book-id" xml:lang="${escapeHtml(metadata.language)}">
@@ -142,7 +144,8 @@ function buildNavTree(entries: readonly ManuscriptEntry[]): NavNode[] {
 function navListXhtml(nodes: readonly NavNode[]): string {
   const items = nodes
     .map((node) => {
-      const nested = node.children.length > 0 ? navListXhtml(node.children) : "";
+      const nested =
+        node.children.length > 0 ? navListXhtml(node.children) : "";
       return `<li><a href="${node.href}">${escapeHtml(node.entry.title)}</a>${nested}</li>`;
     })
     .join("");
@@ -166,7 +169,10 @@ ${navListXhtml(tree)}
   );
 }
 
-function pageXhtml(entry: ManuscriptEntry, metadata: CompilationMetadata): string {
+function pageXhtml(
+  entry: ManuscriptEntry,
+  metadata: CompilationMetadata,
+): string {
   const heading = headingHtml(entry.headingLevel, entry.title);
   const body =
     entry.kind === "chapter"

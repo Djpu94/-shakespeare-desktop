@@ -386,11 +386,37 @@ test("exposes formatting shortcuts and persists per-project zoom and toolbar pre
 
   await page.keyboard.press("Control+i");
   await page.keyboard.press("Control+u");
-  await expect(surfaceA.locator(".editor-italic")).toHaveCSS(
-    "font-style",
-    "italic",
+  const formattedText = surfaceA.locator(
+    "strong.editor-italic.editor-underline",
   );
-  await expect(surfaceA.locator(".editor-underline")).toHaveCount(1);
+  await expect(formattedText).toHaveText("texto");
+  await expect(formattedText).toHaveCSS("font-style", "italic");
+  await expect(formattedText).toHaveCSS("text-decoration-line", "underline");
+  await expect(
+    toolbar.getByRole("button", { name: "Cursiva" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    toolbar.getByRole("button", { name: "Subrayado" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect
+    .poll(async () => {
+      const content = (await getPersistedBinderNode(page, sceneId(1)))?.content;
+      return content === null || content === undefined
+        ? null
+        : JSON.parse(content);
+    })
+    .toMatchObject({
+      blocks: [
+        {
+          content: [
+            {
+              text: "texto",
+              marks: expect.arrayContaining(["bold", "italic", "underline"]),
+            },
+          ],
+        },
+      ],
+    });
 
   await selectTreeItem(page, "Escena B");
   const surfaceB = editorSurface(page, "Escena B");

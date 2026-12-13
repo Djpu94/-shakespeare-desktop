@@ -59,7 +59,17 @@ const FORMAT_EXTENSIONS: Record<CompilationFormat, string> = {
   markdown: "md",
 };
 
-const INVALID_FILE_NAME_CHARACTERS = new Set(["<", ">", ":", '"', "/", "\\", "|", "?", "*"]);
+const INVALID_FILE_NAME_CHARACTERS = new Set([
+  "<",
+  ">",
+  ":",
+  '"',
+  "/",
+  "\\",
+  "|",
+  "?",
+  "*",
+]);
 
 export class CompilationService {
   constructor(private readonly dependencies: CompilationDependencies) {}

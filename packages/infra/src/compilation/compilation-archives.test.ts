@@ -20,7 +20,11 @@ const DOCX_MODEL: DocxDocumentModel = {
     { type: "heading", level: 1, runs: [plain("Parte I")] },
     { type: "heading", level: 2, runs: [plain("Escena 1")] },
     { type: "paragraph", runs: [{ ...plain("Texto en negrita"), bold: true }] },
-    { type: "list", ordered: true, items: [[plain("Primero")], [plain("Segundo")]] },
+    {
+      type: "list",
+      ordered: true,
+      items: [[plain("Primero")], [plain("Segundo")]],
+    },
   ],
 };
 
@@ -40,13 +44,19 @@ describe("createEpubArchive", () => {
     const buffer = await createEpubArchive(EPUB_FILES);
 
     // ZIP local file header: filename starts at byte 30; compression method is uint16 at offset 8.
-    expect(buffer.subarray(30, 30 + "mimetype".length).toString("utf8")).toBe("mimetype");
+    expect(buffer.subarray(30, 30 + "mimetype".length).toString("utf8")).toBe(
+      "mimetype",
+    );
     expect(buffer.readUInt16LE(8)).toBe(0);
 
     const zip = await JSZip.loadAsync(buffer);
     expect(Object.keys(zip.files)[0]).toBe("mimetype");
-    expect(await zip.file("mimetype")?.async("string")).toBe("application/epub+zip");
-    expect(await zip.file("OEBPS/content.opf")?.async("string")).toBe("<package/>");
+    expect(await zip.file("mimetype")?.async("string")).toBe(
+      "application/epub+zip",
+    );
+    expect(await zip.file("OEBPS/content.opf")?.async("string")).toBe(
+      "<package/>",
+    );
   });
 });
 

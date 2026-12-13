@@ -17,7 +17,10 @@ const HTML_ESCAPES: Readonly<Record<string, string>> = {
 };
 
 export function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (character) => HTML_ESCAPES[character] ?? character);
+  return value.replace(
+    /[&<>"']/g,
+    (character) => HTML_ESCAPES[character] ?? character,
+  );
 }
 
 const MARK_TAGS: Readonly<Record<RichTextMark, readonly [string, string]>> = {
@@ -27,7 +30,12 @@ const MARK_TAGS: Readonly<Record<RichTextMark, readonly [string, string]>> = {
   underline: ["<u>", "</u>"],
 };
 
-const MARK_ORDER: readonly RichTextMark[] = ["code", "bold", "italic", "underline"];
+const MARK_ORDER: readonly RichTextMark[] = [
+  "code",
+  "bold",
+  "italic",
+  "underline",
+];
 
 export function renderInlineHtml(inlines: readonly RichTextInline[]): string {
   return inlines
@@ -77,7 +85,9 @@ function renderBlockHtml(
   }
 }
 
-function renderListItemsHtml(items: readonly (readonly RichTextInline[])[]): string {
+function renderListItemsHtml(
+  items: readonly (readonly RichTextInline[])[],
+): string {
   return items.map((item) => `<li>${renderInlineHtml(item)}</li>`).join("");
 }
 

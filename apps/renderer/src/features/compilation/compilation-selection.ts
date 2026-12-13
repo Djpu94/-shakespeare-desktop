@@ -6,7 +6,9 @@ export interface BinderTreeRow {
 }
 
 /** Depth-first rows in binder order (siblings sorted by position). */
-export function flattenBinderTree(nodes: readonly BinderNode[]): BinderTreeRow[] {
+export function flattenBinderTree(
+  nodes: readonly BinderNode[],
+): BinderTreeRow[] {
   const childrenByParent = new Map<string | null, BinderNode[]>();
   for (const node of nodes) {
     const siblings = childrenByParent.get(node.parentId) ?? [];

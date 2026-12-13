@@ -26,9 +26,10 @@ function scene(index: number, title: string, position: number): BinderNode {
   };
 }
 
-function seedProject(
-  mode: Project["mode"] = "simple",
-): { projects: Project[]; nodes: BinderNode[] } {
+function seedProject(mode: Project["mode"] = "simple"): {
+  projects: Project[];
+  nodes: BinderNode[];
+} {
   return {
     projects: [
       {
