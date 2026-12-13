@@ -898,25 +898,26 @@ export function App() {
                             />
                           )}
                           <ScriveningsPane
-                          api={window.shakespeare}
-                          focusedNodeId={scriveningsFocusedId}
-                          folder={selectedNode}
-                          nodes={nodes}
-                          onClose={() => void closeScrivenings()}
-                          onExplicitSave={(nodeIds) =>
-                            editor.recordExplicitSnapshots(nodeIds)
-                          }
-                          onFocusSegment={setScriveningsFocusedId}
-                          onNodeUpdated={handleEditorNodeUpdated}
-                          onToggleToolbar={() =>
-                            updateEditorPreferences({
-                              toolbarVisible: !editorPreferences.toolbarVisible,
-                            })
-                          }
-                          ref={scriveningsRef}
-                          toolbarVisible={editorPreferences.toolbarVisible}
-                          zoom={editorPreferences.zoom}
-                        />
+                            api={window.shakespeare}
+                            focusedNodeId={scriveningsFocusedId}
+                            folder={selectedNode}
+                            nodes={nodes}
+                            onClose={() => void closeScrivenings()}
+                            onExplicitSave={(nodeIds) =>
+                              editor.recordExplicitSnapshots(nodeIds)
+                            }
+                            onFocusSegment={setScriveningsFocusedId}
+                            onNodeUpdated={handleEditorNodeUpdated}
+                            onToggleToolbar={() =>
+                              updateEditorPreferences({
+                                toolbarVisible:
+                                  !editorPreferences.toolbarVisible,
+                              })
+                            }
+                            ref={scriveningsRef}
+                            toolbarVisible={editorPreferences.toolbarVisible}
+                            zoom={editorPreferences.zoom}
+                          />
                         </>
                       ) : (
                         <section
