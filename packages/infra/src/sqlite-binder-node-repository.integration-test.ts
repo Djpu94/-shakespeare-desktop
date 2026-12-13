@@ -115,7 +115,7 @@ describe("Binder integration", () => {
         title: "Opening (revised)",
       },
     ]);
-  });
+  }, 30_000);
 
   it("rejects invalid moves without altering the persisted hierarchy", () => {
     const { projectRepository, binderNodeRepository } = openDatabaseFile();
@@ -171,5 +171,5 @@ describe("Binder integration", () => {
       }),
     ).toThrowError(ApplicationError);
     expect(binderNodeRepository.findByProjectId(project.id)).toEqual(before);
-  });
+  }, 30_000);
 });

@@ -101,6 +101,7 @@ test("renders the hierarchy and supports keyboard navigation, collapse, and resi
   await page.keyboard.press("Control+Shift+B");
   await expect(folder).toHaveAttribute("aria-expanded", "false");
   await expect(tree.getByRole("treeitem", { name: /Escena A/ })).toHaveCount(0);
+  await expect(folder).toBeFocused();
 
   await page.keyboard.press("Control+Shift+B");
   await expect(folder).toHaveAttribute("aria-expanded", "true");

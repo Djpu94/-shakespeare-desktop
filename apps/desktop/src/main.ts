@@ -67,7 +67,10 @@ import {
 } from "@shakespeare/shared";
 import type { IpcResult, UpdateStatus } from "@shakespeare/shared";
 import { planNovelStructure } from "@shakespeare/domain";
-import { CompilationService, sanitizeFileName } from "./compilation/compilation-service.js";
+import {
+  CompilationService,
+  sanitizeFileName,
+} from "./compilation/compilation-service.js";
 import { renderPdfFromHtml } from "./compilation/render-pdf.js";
 import {
   isAllowedExternalUrl,

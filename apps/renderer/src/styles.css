@@ -597,7 +597,11 @@ textarea {
   height: 4.5rem;
   border-radius: 0.3rem;
   color: var(--color-cover-ink);
-  background: linear-gradient(160deg, var(--color-cover-start), var(--color-success-strong));
+  background: linear-gradient(
+    160deg,
+    var(--color-cover-start),
+    var(--color-success-strong)
+  );
   font-family: Georgia, serif;
   font-size: 1.4rem;
 }
@@ -1377,6 +1381,14 @@ textarea {
   border-left: 3px solid var(--color-blockquote-border);
   padding-left: 1rem;
   color: var(--color-text-accent);
+  font-style: italic;
+}
+
+.editor-surface .editor-italic {
+  font-style: italic;
+}
+
+.editor-surface .editor-italic {
   font-style: italic;
 }
 
@@ -2860,7 +2872,9 @@ dialog::backdrop {
   color: var(--focus-fg);
 }
 
-.editor--focus .editor-surface:has([data-focus-current]) > *:not([data-focus-current]) {
+.editor--focus
+  .editor-surface:has([data-focus-current])
+  > *:not([data-focus-current]) {
   color: var(--focus-dim);
   transition: color 200ms ease;
 }
@@ -2961,7 +2975,9 @@ dialog::backdrop {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .editor--focus .editor-surface:has([data-focus-current]) > *:not([data-focus-current]) {
+  .editor--focus
+    .editor-surface:has([data-focus-current])
+    > *:not([data-focus-current]) {
     transition: none;
   }
 }

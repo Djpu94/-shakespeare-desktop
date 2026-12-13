@@ -37,7 +37,9 @@ function id(index: number): string {
 function paragraph(text: string): RichTextDocument {
   return {
     version: 1,
-    blocks: [{ type: "paragraph", content: [{ type: "text", text, marks: [] }] }],
+    blocks: [
+      { type: "paragraph", content: [{ type: "text", text, marks: [] }] },
+    ],
   };
 }
 
@@ -238,7 +240,9 @@ describe("CompilationService", () => {
     expect(result.status).toBe("saved");
     if (result.status !== "saved") return;
     expect(result.filePaths).toHaveLength(2);
-    const names = (await readdir(workDir)).filter((name) => name.endsWith(".md"));
+    const names = (await readdir(workDir)).filter((name) =>
+      name.endsWith(".md"),
+    );
     expect(names).toHaveLength(2);
   });
 

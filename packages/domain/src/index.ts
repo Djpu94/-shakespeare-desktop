@@ -38,7 +38,10 @@ export type {
   GenerateNovelStructureInput,
   NovelAssistantRepository,
 } from "./novel-assistant-repository.js";
-export { NOVEL_PLAN_ROOT_TITLE, planNovelStructure } from "./novel-structure-planner.js";
+export {
+  NOVEL_PLAN_ROOT_TITLE,
+  planNovelStructure,
+} from "./novel-structure-planner.js";
 export {
   FICTION_ENTRY_KINDS,
   buildNarrativeOutline,

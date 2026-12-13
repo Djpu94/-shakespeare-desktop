@@ -33,7 +33,9 @@ export function renderMarkdownDocument(
   }
 
   for (const entry of manuscript.entries) {
-    parts.push(headingMarkdown(entry.headingLevel, escapeMarkdown(entry.title)));
+    parts.push(
+      headingMarkdown(entry.headingLevel, escapeMarkdown(entry.title)),
+    );
     if (entry.kind === "chapter") {
       parts.push(renderChapterBodyMarkdown(entry));
     }
@@ -61,7 +63,10 @@ export function renderMarkdownChapters(manuscript: Manuscript): MarkdownFile[] {
   });
 }
 
-function headingMarkdown(level: ManuscriptHeadingLevel, markdownText: string): string {
+function headingMarkdown(
+  level: ManuscriptHeadingLevel,
+  markdownText: string,
+): string {
   return `${"#".repeat(level)} ${markdownText}`;
 }
 

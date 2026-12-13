@@ -182,7 +182,9 @@ export interface ShakespeareApi {
     input: BinderSearchRequest,
   ): Promise<IpcResult<BinderSearchResult[]>>;
   /** Returns saved assistant progress, or the initial state when none exists. */
-  getNovelAssistant(projectId: string): Promise<IpcResult<NovelAssistantProgress>>;
+  getNovelAssistant(
+    projectId: string,
+  ): Promise<IpcResult<NovelAssistantProgress>>;
   saveNovelAssistant(input: {
     projectId: string;
     currentStep: number;

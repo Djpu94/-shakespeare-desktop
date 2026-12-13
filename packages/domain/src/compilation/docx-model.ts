@@ -21,10 +21,18 @@ export interface DocxRun {
 
 export type DocxBlock =
   | { readonly type: "title"; readonly text: string }
-  | { readonly type: "heading"; readonly level: ManuscriptHeadingLevel; readonly runs: readonly DocxRun[] }
+  | {
+      readonly type: "heading";
+      readonly level: ManuscriptHeadingLevel;
+      readonly runs: readonly DocxRun[];
+    }
   | { readonly type: "paragraph"; readonly runs: readonly DocxRun[] }
   | { readonly type: "quote"; readonly runs: readonly DocxRun[] }
-  | { readonly type: "list"; readonly ordered: boolean; readonly items: readonly (readonly DocxRun[])[] }
+  | {
+      readonly type: "list";
+      readonly ordered: boolean;
+      readonly items: readonly (readonly DocxRun[])[];
+    }
   | { readonly type: "code"; readonly text: string }
   | { readonly type: "pageBreak" };
 

@@ -51,9 +51,7 @@ export function SelectionToolbar({
         setState(null);
         return;
       }
-      const selectionRect = selection
-        .getRangeAt(0)
-        .getBoundingClientRect();
+      const selectionRect = selection.getRangeAt(0).getBoundingClientRect();
       const position = computeSelectionToolbarPosition(
         selectionRect,
         current.getBoundingClientRect(),

@@ -91,7 +91,7 @@ const EDITOR_NODES = [HeadingNode, QuoteNode, ListNode, ListItemNode, CodeNode];
 
 const EDITOR_THEME = {
   code: "editor-code-block",
-  text: { underline: "editor-underline" },
+  text: { italic: "editor-italic", underline: "editor-underline" },
 };
 
 /**
