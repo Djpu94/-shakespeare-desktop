@@ -428,17 +428,35 @@ export async function installShakespeareMock(
           ),
 
         getNovelAssistant: async () =>
-          fail("INVALID_OPERATION", "The novel assistant is not available in the e2e mock."),
+          fail(
+            "INVALID_OPERATION",
+            "The novel assistant is not available in the e2e mock.",
+          ),
         saveNovelAssistant: async () =>
-          fail("INVALID_OPERATION", "The novel assistant is not available in the e2e mock."),
+          fail(
+            "INVALID_OPERATION",
+            "The novel assistant is not available in the e2e mock.",
+          ),
         previewNovelStructure: async () =>
-          fail("INVALID_OPERATION", "The novel assistant is not available in the e2e mock."),
+          fail(
+            "INVALID_OPERATION",
+            "The novel assistant is not available in the e2e mock.",
+          ),
         generateNovelStructure: async () =>
-          fail("INVALID_OPERATION", "The novel assistant is not available in the e2e mock."),
+          fail(
+            "INVALID_OPERATION",
+            "The novel assistant is not available in the e2e mock.",
+          ),
         previewCompilation: async () =>
-          fail("INVALID_OPERATION", "Compilation is not available in the e2e mock."),
+          fail(
+            "INVALID_OPERATION",
+            "Compilation is not available in the e2e mock.",
+          ),
         exportCompilation: async () =>
-          fail("INVALID_OPERATION", "Compilation is not available in the e2e mock."),
+          fail(
+            "INVALID_OPERATION",
+            "Compilation is not available in the e2e mock.",
+          ),
         onCompilationProgress: () => () => undefined,
 
         flushBinderContent: (input: { nodeId: string; content: string }) => {

@@ -110,14 +110,16 @@ export function toCompilationPreview(
   manuscript: Manuscript,
   projectTitle: string,
 ): CompilationPreview {
-  const entries: CompilationPreviewEntry[] = manuscript.entries.map((entry) => ({
-    nodeId: entry.nodeId,
-    kind: entry.kind,
-    title: entry.title,
-    depth: entry.depth,
-    headingLevel: entry.headingLevel,
-    wordCount: entry.kind === "chapter" ? entry.wordCount : 0,
-  }));
+  const entries: CompilationPreviewEntry[] = manuscript.entries.map(
+    (entry) => ({
+      nodeId: entry.nodeId,
+      kind: entry.kind,
+      title: entry.title,
+      depth: entry.depth,
+      headingLevel: entry.headingLevel,
+      wordCount: entry.kind === "chapter" ? entry.wordCount : 0,
+    }),
+  );
 
   return {
     title: projectTitle,

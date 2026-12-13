@@ -1112,14 +1112,16 @@ export function App() {
           </div>
         ) : null}
       </dialog>
-      {project !== null && project.mode === "fiction" && isNovelAssistantOpen && (
-        <NovelAssistantDialog
-          key={project.id}
-          project={project}
-          onBinderChanged={reloadBinderNodes}
-          onClose={() => setIsNovelAssistantOpen(false)}
-        />
-      )}
+      {project !== null &&
+        project.mode === "fiction" &&
+        isNovelAssistantOpen && (
+          <NovelAssistantDialog
+            key={project.id}
+            project={project}
+            onBinderChanged={reloadBinderNodes}
+            onClose={() => setIsNovelAssistantOpen(false)}
+          />
+        )}
       {project !== null && isCompilationOpen && (
         <CompilationDialog
           key={project.id}

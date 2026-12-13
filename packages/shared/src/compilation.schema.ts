@@ -24,11 +24,9 @@ export const CompilationMetadataSchema = z
   .object({
     title: z.string().trim().min(1).max(MAX_COMPILATION_TITLE_LENGTH),
     author: z.string().trim().max(MAX_COMPILATION_AUTHOR_LENGTH).default(""),
-    language: z
-      .string()
-      .regex(/^[a-z]{2,3}(-[A-Za-z0-9]{1,8})*$/, {
-        message: "Language must be a BCP 47 tag such as es or en-GB.",
-      }),
+    language: z.string().regex(/^[a-z]{2,3}(-[A-Za-z0-9]{1,8})*$/, {
+      message: "Language must be a BCP 47 tag such as es or en-GB.",
+    }),
   })
   .strict();
 
