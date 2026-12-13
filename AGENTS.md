@@ -8,10 +8,10 @@ automáticas en Google Drive y OneDrive.
 
 ## Stack
 
-- Electron 38+ · React 19 · Vite · Tailwind CSS v4
-- Fastify v5 en el proceso main · better-sqlite3 con WAL
-- TanStack Query · Zustand · Zod · Vitest · Playwright
-- Monorepo pnpm: `apps/desktop`, `apps/renderer` y `packages/{shared,domain,infra,server}`
+- Electron 45 · React 19 · Vite · Tailwind CSS v4
+- IPC directo en el proceso main · better-sqlite3 con WAL
+- Zod · Vitest · Playwright
+- Monorepo pnpm: `apps/desktop`, `apps/renderer` y `packages/{shared,domain,infra}`
 
 ## Comandos
 
@@ -31,7 +31,6 @@ automáticas en Google Drive y OneDrive.
 - `apps/renderer` — interfaz React; consume IPC tipado
 - `packages/domain` — entidades y casos de uso puros
 - `packages/infra` — SQLite, Google Drive, OneDrive y sistema de archivos
-- `packages/server` — rutas Fastify y servicios de aplicación
 - `packages/shared` — schemas Zod, tipos y utilidades puras
 
 Los paquetes se administran con pnpm workspaces. Consulta `.github/DEVOPS.md`

@@ -1,7 +1,7 @@
 ---
 name: project-context
 description: >
-  Contexto arquitectónico de la aplicación de escritura con Electron, React, Fastify
+  Contexto arquitectónico de la aplicación de escritura con Electron, React
   y SQLite. Úsalo para entender las capas del monorepo o decidir dónde crear y mover código.
 ---
 
@@ -18,17 +18,16 @@ en la nube.
 | Capa            | Paquete / aplicación | Responsabilidad                                                         |
 | --------------- | -------------------- | ----------------------------------------------------------------------- |
 | Shell           | `apps/desktop`       | Proceso main, preload, IPC tipado y `safeStorage`                       |
-| UI              | `apps/renderer`      | React 19, Tailwind, Zustand y TanStack Query                            |
+| UI              | `apps/renderer`      | React 19 y Tailwind; consume solo `window.shakespeare`                  |
 | Dominio         | `packages/domain`    | Entidades y casos de uso puros                                          |
 | Infraestructura | `packages/infra`     | SQLite (`better-sqlite3`), Google Drive, OneDrive y sistema de archivos |
-| API local       | `packages/server`    | Fastify v5, rutas, validación y servicios de aplicación                 |
 | Contratos       | `packages/shared`    | Schemas Zod, tipos compartidos y utilidades sin efectos                 |
 
 ## Regla de dependencias
 
-- `domain` no importa desde `infra`, `server` ni `renderer`.
+- `domain` no importa desde `infra` ni `renderer`.
 - `infra` implementa los puertos definidos por `domain`.
-- `server` orquesta `domain` e `infra` y expone handlers Fastify.
+- `apps/desktop` orquesta `domain` e `infra` y expone métodos mediante IPC tipado.
 - `renderer` solo conoce `shared` y los métodos publicados por preload.
 - Mantén secretos y acceso a recursos del sistema fuera del renderer.
 
@@ -36,7 +35,7 @@ en la nube.
 
 - Entidad o regla de negocio: `packages/domain/src/<contexto>/`
 - Adaptador externo (API, DB, sistema de archivos): `packages/infra/src/<proveedor>/`
-- Ruta HTTP: `packages/server/src/routes/`
+- Handler IPC del proceso main: `apps/desktop/src/`
 - Componente visual: `apps/renderer/src/features/<feature>/`
 - Schema o tipo compartido: `packages/shared/src/`
 
