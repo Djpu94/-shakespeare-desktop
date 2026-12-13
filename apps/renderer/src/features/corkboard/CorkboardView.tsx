@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import type { DragEvent, KeyboardEvent } from "react";
 import type { BinderNode } from "@shakespeare/shared";
 import { unwrapIpcResult } from "../../lib/ipc-result.js";
+import { InlineAlert } from "../../components/InlineAlert.js";
 import { describeBinderError } from "../binder/binder-api.js";
 import { moveBinderNodeInList } from "../binder/binder-move.js";
 import { getBinderChildren, resolveBinderDrop } from "../binder/binder-tree.js";
@@ -291,9 +292,7 @@ export function CorkboardView({
       </header>
 
       {errorMessage !== null && (
-        <p className="error-message" role="alert">
-          {errorMessage}
-        </p>
+        <InlineAlert className="error-message" message={errorMessage} />
       )}
       <p aria-live="polite" className="visually-hidden" role="status">
         {announcement}

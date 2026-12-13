@@ -13,8 +13,10 @@ import {
 } from "./editor-preferences.js";
 import type { EditorCursor } from "./cursor-position.js";
 import { getBinderKindLabel } from "../binder/binder-types.js";
+import { InlineAlert } from "../../components/InlineAlert.js";
 import { EditorToolbar } from "./EditorToolbar.js";
 import { FocusModeBar } from "./FocusModeBar.js";
+import { SelectionToolbar } from "./SelectionToolbar.js";
 import type { FocusModeController } from "./use-focus-mode.js";
 import { RichTextEditor, type RichTextEditorHandle } from "./RichTextEditor.js";
 import type { EditorFormattingState } from "./rich-text-dom.js";
@@ -59,6 +61,7 @@ export function EditorPanel({
   onContentError,
 }: EditorPanelProps) {
   const editorRef = useRef<RichTextEditorHandle>(null);
+  const readingColumnRef = useRef<HTMLDivElement>(null);
   const [formatting, setFormatting] = useState<EditorFormattingState>(
     EMPTY_FORMATTING_STATE,
   );
@@ -208,7 +211,12 @@ export function EditorPanel({
         Atajos: {getEditorShortcutHelp()} · Ctrl+S guarda ahora.
       </p>
 
-      <div className="editor-reading-column">
+      <div className="editor-reading-column" ref={readingColumnRef}>
+        <SelectionToolbar
+          containerRef={readingColumnRef}
+          formatting={formatting}
+          onCommand={handleCommand}
+        />
         <RichTextEditor
           describedBy={shortcutsId}
           documentId={node.id}
@@ -227,18 +235,11 @@ export function EditorPanel({
       </div>
 
       {errorMessage !== null && (
-        <div className="editor-error" role="alert">
-          <p>{errorMessage}</p>
-          {autosave.status === "error" && (
-            <button
-              className="secondary-button"
-              onClick={onRetry}
-              type="button"
-            >
-              Reintentar
-            </button>
-          )}
-        </div>
+        <InlineAlert
+          className="editor-error"
+          message={errorMessage}
+          onRetry={autosave.status === "error" ? onRetry : undefined}
+        />
       )}
 
       <div className="editor-footer">

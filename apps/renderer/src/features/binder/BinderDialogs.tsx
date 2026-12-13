@@ -9,6 +9,7 @@ import {
   isValidBinderMove,
 } from "./binder-tree.js";
 import { getBinderKindLabel } from "./binder-types.js";
+import { InlineAlert } from "../../components/InlineAlert.js";
 
 interface BinderDialogProps {
   open: boolean;
@@ -101,9 +102,7 @@ export function BinderDeleteDialog({
             contenido se eliminará del proyecto.
           </p>
           {errorMessage !== null && (
-            <p className="dialog-error" role="alert">
-              {errorMessage}
-            </p>
+            <InlineAlert className="dialog-error" message={errorMessage} />
           )}
           <div className="dialog-actions">
             <button
@@ -243,6 +242,8 @@ export function BinderMoveDialog({
       : `Antes de «${before.title}»`;
   }
 
+  const dialogError = localError ?? errorMessage;
+
   return (
     <BinderDialog
       initialFocusRef={destinationRef}
@@ -286,10 +287,8 @@ export function BinderMoveDialog({
               ))}
             </select>
           </label>
-          {(localError ?? errorMessage) !== null && (
-            <p className="dialog-error" role="alert">
-              {localError ?? errorMessage}
-            </p>
+          {dialogError !== null && (
+            <InlineAlert className="dialog-error" message={dialogError} />
           )}
           <div className="dialog-actions">
             <button

@@ -372,7 +372,7 @@ test("exposes formatting shortcuts and persists per-project zoom and toolbar pre
     name: "Formato del texto",
   });
   await expect(toolbar).toBeVisible();
-  const boldButton = page.getByRole("button", { name: "Negrita" });
+  const boldButton = toolbar.getByRole("button", { name: "Negrita" });
   await expect(boldButton).toHaveAttribute("aria-keyshortcuts", "Control+B");
   const surfaceA = editorSurface(page, "Escena A");
   await expect(surfaceA).toHaveAttribute("aria-keyshortcuts", /Control\+B/);
@@ -392,14 +392,12 @@ test("exposes formatting shortcuts and persists per-project zoom and toolbar pre
   await expect(formattedText).toHaveText("texto");
   await expect(formattedText).toHaveCSS("font-style", "italic");
   await expect(formattedText).toHaveCSS("text-decoration-line", "underline");
-  await expect(page.getByRole("button", { name: "Cursiva" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-  await expect(page.getByRole("button", { name: "Subrayado" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  await expect(
+    toolbar.getByRole("button", { name: "Cursiva" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    toolbar.getByRole("button", { name: "Subrayado" }),
+  ).toHaveAttribute("aria-pressed", "true");
   await expect
     .poll(async () => {
       const content = (await getPersistedBinderNode(page, sceneId(1)))?.content;
@@ -647,6 +645,7 @@ test("Inspector starts collapsed in narrow windows and opens as an overlay on de
   await openSeededProject(page, "Ventana estrecha");
   await selectTreeItem(page, "Escena A");
 
+  await page.getByRole("button", { name: "Más acciones" }).click();
   const toggle = page.getByRole("button", { name: "Inspector", exact: true });
   await expect(toggle).toHaveAttribute("aria-pressed", "false");
   await expect(page.locator(".inspector")).toHaveCount(0);

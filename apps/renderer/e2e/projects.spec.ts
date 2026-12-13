@@ -35,6 +35,7 @@ test("creates projects, changes mode accessibly, and keeps manuscript content", 
     "Guardado",
   );
 
+  await page.getByRole("button", { name: "Más acciones" }).click();
   await page.getByRole("button", { name: "Ajustes" }).click();
   await page.getByLabel("Modo de escritura").selectOption("fiction");
   await page.getByRole("button", { name: "Cambiar modo" }).click();
@@ -52,6 +53,7 @@ test("creates projects, changes mode accessibly, and keeps manuscript content", 
   await expect(
     sectionNavigation.getByRole("button", { name: "Personajes" }),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Más acciones" }).click();
   await expect(
     page.getByRole("button", { name: "Abrir asistente" }),
   ).toBeVisible();
@@ -65,6 +67,7 @@ test("creates projects, changes mode accessibly, and keeps manuscript content", 
   await assistant.getByLabel("Obligatorio. Respuesta").fill("Una premisa.");
   await assistant.getByRole("button", { name: "Cerrar" }).click();
   await expect(assistant).toHaveCount(0);
+  await page.getByRole("button", { name: "Más acciones" }).click();
   await page.getByRole("button", { name: "Abrir asistente" }).click();
   await expect(assistant.getByLabel("Obligatorio. Respuesta")).toHaveValue(
     "Una premisa.",
@@ -72,12 +75,17 @@ test("creates projects, changes mode accessibly, and keeps manuscript content", 
   await assistant.getByRole("button", { name: "Cerrar" }).click();
   await expect(assistant).toHaveCount(0);
 
+  await page.reload();
+  await page.getByRole("button", { name: "Abrir Mi novela" }).click();
+  await page.getByRole("button", { name: "Más acciones" }).click();
+  await page.getByRole("button", { name: "Ajustes" }).click();
   await page.getByLabel("Modo de escritura").selectOption("simple");
   await page.getByRole("button", { name: "Cambiar modo" }).click();
   await page.getByRole("button", { name: "Confirmar cambio" }).click();
   await expect(
     sectionNavigation.getByRole("button", { name: "Personajes" }),
   ).toHaveCount(0);
+  await page.getByRole("button", { name: "Más acciones" }).click();
   await expect(
     page.getByRole("button", { name: "Abrir asistente" }),
   ).toHaveCount(0);

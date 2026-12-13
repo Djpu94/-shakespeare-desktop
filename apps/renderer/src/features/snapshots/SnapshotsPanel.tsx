@@ -7,6 +7,7 @@ import {
   type RichTextDocument,
 } from "@shakespeare/shared";
 import { renderRichTextDocument } from "../editor/rich-text-dom.js";
+import { InlineAlert } from "../../components/InlineAlert.js";
 import {
   useDocumentSnapshots,
   type SnapshotApi,
@@ -104,6 +105,8 @@ export function SnapshotsPanel({
   const confirmingSnapshot = history.snapshots.find(
     (snapshot) => snapshot.id === confirmingId,
   );
+
+  const panelError = history.errorMessage ?? snapshotError;
 
   return (
     <section aria-label="Historial de versiones" className="snapshots">
@@ -216,9 +219,7 @@ export function SnapshotsPanel({
             </button>
           </div>
           {previewMessage !== null ? (
-            <p className="inspector-error" role="alert">
-              {previewMessage}
-            </p>
+            <InlineAlert className="inspector-error" message={previewMessage} />
           ) : (
             <div
               aria-label={`Contenido del snapshot ${preview.name}`}
@@ -231,10 +232,8 @@ export function SnapshotsPanel({
         </div>
       )}
 
-      {(snapshotError !== null || history.errorMessage !== null) && (
-        <p className="inspector-error" role="alert">
-          {history.errorMessage ?? snapshotError}
-        </p>
+      {panelError !== null && (
+        <InlineAlert className="inspector-error" message={panelError} />
       )}
     </section>
   );

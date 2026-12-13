@@ -5,6 +5,7 @@ import {
   countRichTextWords,
   serializeRichTextContent,
 } from "@shakespeare/shared";
+import { InlineAlert } from "../../components/InlineAlert.js";
 import { unwrapIpcResult } from "../../lib/ipc-result.js";
 import {
   AutosaveController,
@@ -209,18 +210,11 @@ export function ScriveningsSegmentEditor({
       </p>
 
       {errorMessage !== null && (
-        <div className="editor-error" role="alert">
-          <p>{errorMessage}</p>
-          {autosave.status === "error" && (
-            <button
-              className="secondary-button"
-              onClick={handleRetry}
-              type="button"
-            >
-              Reintentar
-            </button>
-          )}
-        </div>
+        <InlineAlert
+          className="editor-error"
+          message={errorMessage}
+          onRetry={autosave.status === "error" ? handleRetry : undefined}
+        />
       )}
     </article>
   );

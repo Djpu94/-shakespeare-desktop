@@ -27,6 +27,7 @@ import {
   type BinderApi,
 } from "./binder-types.js";
 import { unwrapIpcResult } from "../../lib/ipc-result.js";
+import { InlineAlert } from "../../components/InlineAlert.js";
 
 export interface BinderPanelProps {
   projectId: string;
@@ -981,9 +982,7 @@ export function BinderPanel({
       </div>
 
       {errorMessage !== null && (
-        <p className="error-message" role="alert">
-          {errorMessage}
-        </p>
+        <InlineAlert className="error-message" message={errorMessage} />
       )}
 
       {flatNodes.length === 0 ? (
