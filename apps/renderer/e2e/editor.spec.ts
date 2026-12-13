@@ -644,7 +644,6 @@ test("Inspector starts collapsed in narrow windows and opens as an overlay on de
   await installShakespeareMock(page, seed);
   await openSeededProject(page, "Ventana estrecha");
   await selectTreeItem(page, "Escena A");
-
   await page.getByRole("button", { name: "Más acciones" }).click();
   const toggle = page.getByRole("button", { name: "Inspector", exact: true });
   await expect(toggle).toHaveAttribute("aria-pressed", "false");

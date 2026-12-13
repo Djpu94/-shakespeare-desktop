@@ -1,0 +1,232 @@
+/* Estilos del panel Ficción. Solo usa tokens de styles.css para respetar los temas. */
+
+.fiction-panel {
+  display: grid;
+  gap: 1.25rem;
+  width: 100%;
+}
+
+.fiction-toolbar {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.fiction-toolbar h2 {
+  flex: 0 0 auto;
+}
+
+.fiction-panel h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  color: var(--color-text-strong);
+}
+
+.fiction-panel label {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+
+.fiction-panel input[type="text"],
+.fiction-panel textarea {
+  border: 1px solid var(--color-border-card);
+  border-radius: 0.4rem;
+  padding: 0.45rem 0.6rem;
+  background: var(--color-field);
+  color: var(--color-text-strong);
+  font: inherit;
+}
+
+.fiction-panel textarea {
+  min-height: 7rem;
+  resize: vertical;
+}
+
+.fiction-panel input[type="text"]:focus-visible,
+.fiction-panel textarea:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.fiction-create {
+  display: flex;
+  align-items: end;
+  gap: 0.6rem;
+  flex: 1 1 28rem;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.fiction-create label {
+  flex: 1 1 16rem;
+  max-width: 28rem;
+}
+
+.fiction-layout {
+  display: grid;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.fiction-layout--with-editor {
+  grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr);
+}
+
+@media (max-width: 760px) {
+  .fiction-layout--with-editor {
+    grid-template-columns: 1fr;
+  }
+}
+
+.fiction-entries,
+.fiction-outline {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fiction-entry {
+  width: 100%;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--color-text-strong);
+  text-align: left;
+  cursor: pointer;
+}
+
+.fiction-entry:hover {
+  background: var(--color-hover-soft);
+}
+
+.fiction-entry[aria-pressed="true"] {
+  border-color: var(--color-border-card);
+  background: var(--color-selected-soft);
+  font-weight: 600;
+}
+
+.fiction-entry:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.fiction-outline {
+  padding: 0.75rem;
+  border: 1px solid var(--color-border-card);
+  border-radius: 0.6rem;
+  background: var(--color-surface-alt);
+}
+
+.fiction-outline-item {
+  color: var(--color-text-strong);
+}
+
+.fiction-kind,
+.fiction-empty,
+.fiction-save-status {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-text-on-surface-muted);
+}
+
+.fiction-editor {
+  display: grid;
+  gap: 1.25rem;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--color-border-card);
+  border-radius: 0.75rem;
+  background: var(--color-surface);
+}
+
+.fiction-editor-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.fiction-announcement {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-text-on-surface-muted);
+}
+
+.fiction-tags {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.fiction-tags legend {
+  padding: 0;
+  margin-bottom: 0.35rem;
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+
+.fiction-tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fiction-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.15rem 0.3rem 0.15rem 0.6rem;
+  border: 1px solid var(--color-border-card);
+  border-radius: 999px;
+  background: var(--color-surface-alt);
+  color: var(--color-text-strong);
+  font-size: 0.8125rem;
+}
+
+.fiction-tag-remove {
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.fiction-tag-remove:hover {
+  background: var(--color-hover);
+}
+
+.fiction-tag-add {
+  display: flex;
+  align-items: end;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.fiction-tag-add label {
+  flex: 1 1 12rem;
+}
+
+.fiction-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.fiction-danger {
+  border-color: var(--color-error-border);
+  color: var(--color-error-text);
+}

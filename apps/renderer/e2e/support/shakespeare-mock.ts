@@ -612,6 +612,20 @@ export async function installShakespeareMock(
         },
       };
 
+      const updateStatus = {
+        state: "idle",
+        currentVersion: "0.1.0",
+        availableVersion: null,
+        downloadProgress: null,
+        error: null,
+      };
+      Object.assign(api, {
+        getUpdateStatus: async () => ok({ ...updateStatus }),
+        downloadUpdate: async () => ok({ ...updateStatus }),
+        installUpdate: async () => ok(undefined),
+        onUpdateStatus: () => () => undefined,
+      });
+
       Object.defineProperty(window, "shakespeare", {
         configurable: true,
         value: api,

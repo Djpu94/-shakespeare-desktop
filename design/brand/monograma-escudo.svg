@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220" width="200" height="220">
+  <title>Shakespeare — monograma en escudo</title>
+  <path d="M30 20 H170 V120 Q170 180 100 206 Q30 180 30 120 Z" fill="none" stroke="#6B1E1E" stroke-width="3"/>
+  <path d="M42 32 H158 V120 Q158 170 100 192 Q42 170 42 120 Z" fill="none" stroke="#B8860B" stroke-width="1"/>
+  <path d="M100 52 L104 58 L100 64 L96 58 Z" fill="#B8860B"/>
+  <text x="100" y="152" text-anchor="middle" font-size="110" fill="#2B1D0E"
+        font-family="'Pinyon Script','Great Vibes','Monotype Corsiva','Apple Chancery',cursive">S</text>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>Shakespeare — icono de aplicación</title>
+  <rect width="512" height="512" rx="108" fill="#2B1D0E"/>
+  <rect x="34" y="34" width="444" height="444" rx="84" fill="none" stroke="#B8860B" stroke-width="6"/>
+  <rect x="50" y="50" width="412" height="412" rx="72" fill="none" stroke="#B8860B" stroke-width="1.5" opacity="0.6"/>
+  <text x="256" y="350" text-anchor="middle" font-size="320" fill="#F4EBD0"
+        font-family="'Pinyon Script','Great Vibes','Monotype Corsiva','Apple Chancery',cursive">S</text>
+  <path d="M170 392 Q256 412 342 392" fill="none" stroke="#B8860B" stroke-width="3" stroke-linecap="round"/>
+</svg>

@@ -24,6 +24,32 @@ describe("document metadata contract", () => {
     });
   });
 
+  it("accepts bounded, unique tags", () => {
+    expect(
+      DocumentMetadataSchema.safeParse({ tags: ["Protagonista", "Villano"] })
+        .success,
+    ).toBe(true);
+  });
+
+  it("rejects duplicate case-insensitive tags and blank tags", () => {
+    expect(
+      DocumentMetadataSchema.safeParse({ tags: ["Héroe", "héroe"] }).success,
+    ).toBe(false);
+    expect(DocumentMetadataSchema.safeParse({ tags: ["   "] }).success).toBe(
+      false,
+    );
+  });
+
+  it("rejects non-array tags and more than the maximum tag count", () => {
+    expect(DocumentMetadataSchema.safeParse({ tags: "uno" }).success).toBe(
+      false,
+    );
+    const tooMany = Array.from({ length: 21 }, (_, index) => `t${index}`);
+    expect(DocumentMetadataSchema.safeParse({ tags: tooMany }).success).toBe(
+      false,
+    );
+  });
+
   it("rejects unknown statuses, label colors, and oversized synopses", () => {
     expect(
       DocumentMetadataSchema.safeParse({ status: "archived" }).success,

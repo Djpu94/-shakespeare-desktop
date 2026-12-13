@@ -5,6 +5,7 @@ import {
   DocumentMetadataSchema,
   DocumentStatusSchema,
   MAX_DOCUMENT_SYNOPSIS_LENGTH,
+  MAX_DOCUMENT_TAGS,
   createEmptyRichTextDocument,
   isEmptyRichTextDocument,
   parseRichTextContent,
@@ -23,6 +24,7 @@ export interface DocumentMetadataDraft {
   labelColor: DocumentLabelColor | null;
   /** Serialized rich-text contract, or null when the notes are empty. */
   notes: string | null;
+  tags: string[];
 }
 
 export const DOCUMENT_STATUS_LABELS: Record<DocumentStatus, string> = {
@@ -55,6 +57,7 @@ const EMPTY_DRAFT: DocumentMetadataDraft = {
   status: "draft",
   labelColor: null,
   notes: null,
+  tags: [],
 };
 
 function readField<T>(
@@ -99,6 +102,11 @@ export function readDocumentMetadataDraft(
       metadata.notes,
       EMPTY_DRAFT.notes,
     ),
+    tags: readField(
+      (value) => DocumentMetadataSchema.shape.tags.safeParse(value),
+      metadata.tags,
+      EMPTY_DRAFT.tags,
+    ),
   };
 }
 
@@ -129,6 +137,7 @@ export function buildDocumentMetadata(
     status: draft.status,
     labelColor: draft.labelColor,
     notes: draft.notes,
+    tags: draft.tags,
   };
 }
 
@@ -142,7 +151,12 @@ export function validateDocumentMetadataDraft(
   if (result.success) {
     return null;
   }
-  return result.error.issues[0]?.path[0] === "synopsis"
-    ? `La sinopsis no puede superar ${MAX_DOCUMENT_SYNOPSIS_LENGTH} caracteres.`
-    : "El estado, la etiqueta o las notas no tienen un formato válido.";
+  const field = result.error.issues[0]?.path[0];
+  if (field === "synopsis") {
+    return `La sinopsis no puede superar ${MAX_DOCUMENT_SYNOPSIS_LENGTH} caracteres.`;
+  }
+  if (field === "tags") {
+    return `Hay etiquetas vacías, repetidas o más de ${MAX_DOCUMENT_TAGS} etiquetas.`;
+  }
+  return "El estado, la etiqueta o las notas no tienen un formato válido.";
 }

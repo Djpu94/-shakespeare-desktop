@@ -19,12 +19,11 @@
     "@lexical/rich-text": "0.54.0",
     "@lexical/selection": "0.54.0",
     "@lexical/utils": "0.54.0",
+    "@shakespeare/domain": "workspace:*",
     "@shakespeare/shared": "workspace:*",
-    "@tanstack/react-query": "^5.62.8",
     "lexical": "0.54.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "zustand": "^5.0.2"
+    "react-dom": "^19.0.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.0.0",
