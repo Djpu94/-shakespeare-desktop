@@ -1371,6 +1371,10 @@ textarea {
   font-style: italic;
 }
 
+.editor-surface .editor-italic {
+  font-style: italic;
+}
+
 .editor-surface .editor-underline {
   text-decoration: underline;
 }

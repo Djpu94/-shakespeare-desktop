@@ -372,7 +372,7 @@ test("exposes formatting shortcuts and persists per-project zoom and toolbar pre
     name: "Formato del texto",
   });
   await expect(toolbar).toBeVisible();
-  const boldButton = page.getByRole("button", { name: "Negrita" });
+  const boldButton = toolbar.getByRole("button", { name: "Negrita" });
   await expect(boldButton).toHaveAttribute("aria-keyshortcuts", "Control+B");
   const surfaceA = editorSurface(page, "Escena A");
   await expect(surfaceA).toHaveAttribute("aria-keyshortcuts", /Control\+B/);
@@ -386,7 +386,10 @@ test("exposes formatting shortcuts and persists per-project zoom and toolbar pre
 
   await page.keyboard.press("Control+i");
   await page.keyboard.press("Control+u");
-  await expect(surfaceA.locator("em, i")).toHaveCount(1);
+  await expect(surfaceA.locator(".editor-italic")).toHaveCSS(
+    "font-style",
+    "italic",
+  );
   await expect(surfaceA.locator(".editor-underline")).toHaveCount(1);
 
   await selectTreeItem(page, "Escena B");
@@ -616,6 +619,7 @@ test("Inspector starts collapsed in narrow windows and opens as an overlay on de
   await openSeededProject(page, "Ventana estrecha");
   await selectTreeItem(page, "Escena A");
 
+  await page.getByRole("button", { name: "Más acciones" }).click();
   const toggle = page.getByRole("button", { name: "Inspector", exact: true });
   await expect(toggle).toHaveAttribute("aria-pressed", "false");
   await expect(page.locator(".inspector")).toHaveCount(0);

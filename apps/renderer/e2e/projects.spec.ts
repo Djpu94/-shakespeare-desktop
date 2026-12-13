@@ -35,6 +35,7 @@ test("creates projects, changes mode accessibly, and keeps manuscript content", 
     "Guardado",
   );
 
+  await page.getByRole("button", { name: "Más acciones" }).click();
   await page.getByRole("button", { name: "Ajustes" }).click();
   await page.getByLabel("Modo de escritura").selectOption("fiction");
   await page.getByRole("button", { name: "Cambiar modo" }).click();
@@ -52,23 +53,27 @@ test("creates projects, changes mode accessibly, and keeps manuscript content", 
   await expect(
     sectionNavigation.getByRole("button", { name: "Personajes" }),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Más acciones" }).click();
   await expect(
     page.getByRole("button", { name: "Abrir asistente" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Personajes" }).click();
   await expect(page.getByRole("heading", { name: "Personajes" })).toBeVisible();
   await page.getByRole("button", { name: "Abrir asistente" }).click();
-  await expect(page.getByRole("dialog")).toContainText(
-    "Sus herramientas se incorporarán próximamente.",
-  );
-  await page.getByRole("button", { name: "Entendido" }).click();
+  const assistant = page.getByRole("dialog", { name: "Asistente de novela" });
+  await expect(assistant).toBeVisible();
 
+  await page.reload();
+  await page.getByRole("button", { name: "Abrir Mi novela" }).click();
+  await page.getByRole("button", { name: "Más acciones" }).click();
+  await page.getByRole("button", { name: "Ajustes" }).click();
   await page.getByLabel("Modo de escritura").selectOption("simple");
   await page.getByRole("button", { name: "Cambiar modo" }).click();
   await page.getByRole("button", { name: "Confirmar cambio" }).click();
   await expect(
     sectionNavigation.getByRole("button", { name: "Personajes" }),
   ).toHaveCount(0);
+  await page.getByRole("button", { name: "Más acciones" }).click();
   await expect(
     page.getByRole("button", { name: "Abrir asistente" }),
   ).toHaveCount(0);
