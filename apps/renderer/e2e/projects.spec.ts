@@ -31,7 +31,9 @@ test("creates projects, changes mode accessibly, and keeps manuscript content", 
   });
   await content.fill("Conservo este texto al cambiar de modo.");
   await page.getByRole("button", { name: "Guardar ahora" }).click();
-  await expect(page.locator(".editor-save-status")).toContainText("Guardado");
+  await expect(page.locator(".editor .editor-save-status")).toContainText(
+    "Guardado",
+  );
 
   await page.getByRole("button", { name: "Ajustes" }).click();
   await page.getByLabel("Modo de escritura").selectOption("fiction");

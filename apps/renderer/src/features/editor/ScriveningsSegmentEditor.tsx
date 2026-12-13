@@ -13,14 +13,17 @@ import {
 import type { EditorCursor } from "./cursor-position.js";
 import type { EditorApi } from "./editor-api.js";
 import { describeEditorError } from "./editor-api.js";
+import type { EditorCommand } from "./editor-commands.js";
 import { EDITOR_STATUS_LABELS } from "./editor-status.js";
-import { RichTextEditor } from "./RichTextEditor.js";
+import { RichTextEditor, type RichTextEditorHandle } from "./RichTextEditor.js";
 import type { ScriveningsSegment } from "./scrivenings.js";
+import type { EditorFormattingState } from "./rich-text-dom.js";
 
 export interface ScriveningsSegmentHandle {
   flush(): Promise<boolean>;
   flushForClose(): boolean;
   hasPendingChanges(): boolean;
+  applyCommand(command: EditorCommand): void;
 }
 
 interface ScriveningsSegmentEditorProps {
@@ -33,6 +36,8 @@ interface ScriveningsSegmentEditorProps {
   onCursorChange(cursor: EditorCursor): void;
   onNodeUpdated(node: BinderNode): void;
   registerHandle(nodeId: string, handle: ScriveningsSegmentHandle | null): void;
+  onFocusSegment(nodeId: string): void;
+  onFormattingChange(nodeId: string, state: EditorFormattingState): void;
 }
 
 const INITIAL_STATE: AutosaveState = {
@@ -41,10 +46,6 @@ const INITIAL_STATE: AutosaveState = {
   errorMessage: null,
   hasPendingChanges: false,
 };
-
-function ignoreFormatting(): void {
-  // Scrivenings relies on keyboard shortcuts; no toolbar state is displayed.
-}
 
 function describeContentError(error: unknown): string {
   if (error instanceof RichTextContentError) {
@@ -76,11 +77,14 @@ export function ScriveningsSegmentEditor({
   onCursorChange,
   onNodeUpdated,
   registerHandle,
+  onFocusSegment,
+  onFormattingChange,
 }: ScriveningsSegmentEditorProps) {
   const [document, setDocument] = useState<RichTextDocument>(segment.document);
   const [autosave, setAutosave] = useState<AutosaveState>(INITIAL_STATE);
   const [contentError, setContentError] = useState<string | null>(null);
   const controllerRef = useRef<AutosaveController | null>(null);
+  const editorRef = useRef<RichTextEditorHandle>(null);
 
   const apiRef = useRef(api);
   apiRef.current = api;
@@ -132,6 +136,7 @@ export function ScriveningsSegmentEditor({
       flush: () => controller.flush(),
       flushForClose: () => controller.flushForClose(),
       hasPendingChanges: () => controller.hasPendingChanges(),
+      applyCommand: (command) => editorRef.current?.applyCommand(command),
     });
 
     return () => {
@@ -166,6 +171,7 @@ export function ScriveningsSegmentEditor({
       aria-label={`Documento ${index + 1}: ${title}`}
       className="scrivenings-segment"
       data-node-id={nodeId}
+      onFocusCapture={() => onFocusSegment(nodeId)}
     >
       <header className="scrivenings-segment-header">
         <div>
@@ -191,7 +197,8 @@ export function ScriveningsSegmentEditor({
           onChange={handleChange}
           onContentError={setContentError}
           onCursorChange={onCursorChange}
-          onFormattingChange={ignoreFormatting}
+          onFormattingChange={(state) => onFormattingChange(nodeId, state)}
+          ref={editorRef}
           title={title}
           zoom={zoom}
         />

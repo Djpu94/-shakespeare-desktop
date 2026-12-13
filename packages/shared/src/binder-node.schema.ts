@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DocumentMetadataSchema } from "./document-metadata.schema.js";
 import { ProjectIdSchema } from "./project.schema.js";
 import { RichTextContentStringSchema } from "./rich-text.schema.js";
 
@@ -23,6 +24,25 @@ export const BinderNodeKindSchema = z.enum([
 ]);
 export const NodeMetadataSchema = z.record(z.string(), z.json());
 
+/**
+ * Metadata written through IPC must also satisfy the inspector contract for
+ * the keys it owns (synopsis, status, label color, notes).
+ */
+export const NodeMetadataInputSchema = NodeMetadataSchema.superRefine(
+  (metadata, context) => {
+    const result = DocumentMetadataSchema.safeParse(metadata);
+    if (!result.success) {
+      for (const issue of result.error.issues) {
+        context.addIssue({
+          code: "custom",
+          message: issue.message,
+          path: issue.path,
+        });
+      }
+    }
+  },
+);
+
 export const BinderNodeSchema = z
   .object({
     id: BinderNodeIdSchema,
@@ -46,7 +66,7 @@ export const CreateBinderNodeSchema = z
     kind: BinderNodeKindSchema,
     title: z.string().trim().min(1).max(200),
     content: BinderContentInputSchema,
-    metadata: NodeMetadataSchema,
+    metadata: NodeMetadataInputSchema,
   })
   .strict()
   .refine((node) => node.kind !== "folder" || node.content === null);
@@ -56,7 +76,7 @@ export const UpdateBinderNodeSchema = z
     nodeId: BinderNodeIdSchema,
     title: z.string().trim().min(1).max(200).optional(),
     content: BinderContentInputSchema.optional(),
-    metadata: NodeMetadataSchema.optional(),
+    metadata: NodeMetadataInputSchema.optional(),
   })
   .strict()
   .refine(

@@ -1,15 +1,33 @@
-import { forwardRef, useImperativeHandle, useMemo, useRef } from "react";
+import {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { BinderNode } from "@shakespeare/shared";
 import type { EditorCursor } from "./cursor-position.js";
 import { EditorCursorStore } from "./cursor-position.js";
 import type { EditorApi } from "./editor-api.js";
-import { getEditorShortcutHelp } from "./editor-commands.js";
+import {
+  getEditorShortcutHelp,
+  type EditorCommand,
+} from "./editor-commands.js";
+import { EditorToolbar } from "./EditorToolbar.js";
+import {
+  areFormattingStatesEqual,
+  EMPTY_FORMATTING_STATE,
+  type EditorFormattingState,
+} from "./rich-text-dom.js";
 import type { ScriveningsSegmentHandle } from "./ScriveningsSegmentEditor.js";
 import { ScriveningsSegmentEditor } from "./ScriveningsSegmentEditor.js";
 import { buildScriveningsPlan, type ScriveningsPlan } from "./scrivenings.js";
 
 export interface ScriveningsHandle {
   flush(): Promise<boolean>;
+  /** Explicit save (Ctrl+S): flushes every segment, then records explicit-save snapshots. */
+  saveExplicitly(): Promise<boolean>;
   flushForClose(): boolean;
   hasPendingChanges(): boolean;
 }
@@ -19,7 +37,13 @@ interface ScriveningsPaneProps {
   nodes: BinderNode[];
   api: EditorApi;
   zoom: number;
+  toolbarVisible: boolean;
+  onToggleToolbar(): void;
   onNodeUpdated(node: BinderNode): void;
+  onExplicitSave(nodeIds: string[]): Promise<void>;
+  /** The segment the user last focused; it persists across section changes. */
+  focusedNodeId: string | null;
+  onFocusSegment(nodeId: string): void;
   onClose(): void;
 }
 
@@ -43,12 +67,31 @@ export const ScriveningsPane = forwardRef<
   ScriveningsHandle,
   ScriveningsPaneProps
 >(function ScriveningsPane(
-  { folder, nodes, api, zoom, onNodeUpdated, onClose },
+  {
+    folder,
+    nodes,
+    api,
+    zoom,
+    toolbarVisible,
+    onToggleToolbar,
+    onNodeUpdated,
+    onExplicitSave,
+    focusedNodeId,
+    onFocusSegment,
+    onClose,
+  },
   ref,
 ) {
   const handlesRef = useRef(new Map<string, ScriveningsSegmentHandle>());
   const cursorStoreRef = useRef<EditorCursorStore>(new EditorCursorStore());
+  const [formattingByNode, setFormattingByNode] = useState<
+    Record<string, EditorFormattingState>
+  >({});
   const shortcutsId = `scrivenings-shortcuts-${folder.id}`;
+  const segmentsId = `scrivenings-segments-${folder.id}`;
+  const formatting =
+    (focusedNodeId !== null ? formattingByNode[focusedNodeId] : undefined) ??
+    EMPTY_FORMATTING_STATE;
 
   const planResult = useMemo((): {
     plan: ScriveningsPlan | null;
@@ -74,6 +117,19 @@ export const ScriveningsPane = forwardRef<
         );
         return results.every(Boolean);
       },
+      async saveExplicitly(): Promise<boolean> {
+        const entries = [...handlesRef.current.entries()];
+        const results = await Promise.all(
+          entries.map(([, handle]) => handle.flush()),
+        );
+        const savedIds = entries
+          .filter((_, index) => results[index])
+          .map(([nodeId]) => nodeId);
+        if (savedIds.length > 0) {
+          await onExplicitSave(savedIds);
+        }
+        return results.every(Boolean);
+      },
       flushForClose(): boolean {
         let succeeded = true;
         for (const handle of handlesRef.current.values()) {
@@ -89,7 +145,7 @@ export const ScriveningsPane = forwardRef<
         );
       },
     }),
-    [],
+    [onExplicitSave],
   );
 
   function registerHandle(
@@ -107,7 +163,39 @@ export const ScriveningsPane = forwardRef<
     return cursorStoreRef.current.get(nodeId);
   }
 
+  function handleFormattingChange(
+    nodeId: string,
+    state: EditorFormattingState,
+  ): void {
+    setFormattingByNode((current) =>
+      areFormattingStatesEqual(current[nodeId] ?? EMPTY_FORMATTING_STATE, state)
+        ? current
+        : { ...current, [nodeId]: state },
+    );
+  }
+
+  function handleCommand(command: EditorCommand): void {
+    if (focusedNodeId !== null) {
+      handlesRef.current.get(focusedNodeId)?.applyCommand(command);
+    }
+  }
+
   const plan = planResult.plan;
+
+  // Keeps the Inspector pointed at a visible segment, defaulting to the first one.
+  useEffect(() => {
+    if (plan === null) {
+      return;
+    }
+    const first = plan.segments[0];
+    if (first === undefined) {
+      return;
+    }
+    if (plan.segments.some((segment) => segment.node.id === focusedNodeId)) {
+      return;
+    }
+    onFocusSegment(first.node.id);
+  }, [plan, focusedNodeId, onFocusSegment]);
 
   return (
     <section aria-labelledby="scrivenings-title" className="scrivenings">
@@ -120,15 +208,34 @@ export const ScriveningsPane = forwardRef<
             documento original del Binder.
           </p>
         </div>
-        <button className="secondary-button" onClick={onClose} type="button">
-          Cerrar Scrivenings
-        </button>
+        <div className="scrivenings-header-actions">
+          <button
+            aria-controls={segmentsId}
+            aria-expanded={toolbarVisible}
+            className="secondary-button"
+            onClick={onToggleToolbar}
+            type="button"
+          >
+            {toolbarVisible ? "Ocultar barra" : "Mostrar barra"}
+          </button>
+          <button className="secondary-button" onClick={onClose} type="button">
+            Cerrar Scrivenings
+          </button>
+        </div>
       </div>
 
       <p className="editor-shortcuts" id={shortcutsId}>
         Atajos en cada segmento: {getEditorShortcutHelp()} · Ctrl+S guarda
         ahora.
       </p>
+
+      {toolbarVisible && (
+        <EditorToolbar
+          controlsId={segmentsId}
+          formatting={formatting}
+          onCommand={handleCommand}
+        />
+      )}
 
       {planResult.error !== null && (
         <div className="editor-error" role="alert">
@@ -164,7 +271,7 @@ export const ScriveningsPane = forwardRef<
               juntos. Crea una escena o un documento para empezar.
             </p>
           ) : (
-            <div className="scrivenings-segments">
+            <div className="scrivenings-segments" id={segmentsId}>
               {plan.segments.map((segment, index) => (
                 <ScriveningsSegmentEditor
                   api={api}
@@ -175,6 +282,8 @@ export const ScriveningsPane = forwardRef<
                   onCursorChange={(cursor) =>
                     cursorStoreRef.current.set(segment.node.id, cursor)
                   }
+                  onFocusSegment={onFocusSegment}
+                  onFormattingChange={handleFormattingChange}
                   onNodeUpdated={onNodeUpdated}
                   registerHandle={registerHandle}
                   segment={segment}

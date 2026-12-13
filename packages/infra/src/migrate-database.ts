@@ -1,8 +1,13 @@
 import type Database from "better-sqlite3";
 import { MIGRATIONS } from "./migrations/001-create-scenes.js";
 import { PROJECT_AND_BINDER_MIGRATION } from "./migrations/002-create-projects-and-binder.js";
+import { DOCUMENT_SNAPSHOTS_MIGRATION } from "./migrations/003-create-document-snapshots.js";
 
-const ALL_MIGRATIONS = [...MIGRATIONS, PROJECT_AND_BINDER_MIGRATION];
+const ALL_MIGRATIONS = [
+  ...MIGRATIONS,
+  PROJECT_AND_BINDER_MIGRATION,
+  DOCUMENT_SNAPSHOTS_MIGRATION,
+];
 
 interface MigrationRow {
   version: number | null;

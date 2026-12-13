@@ -25,12 +25,21 @@ export interface EditorWorkspace {
   readonly document: RichTextDocument | null;
   readonly autosave: AutosaveState;
   readonly contentError: string | null;
+  readonly snapshotError: string | null;
+  /** Increments whenever a snapshot is created or restored so lists can refresh. */
+  readonly snapshotRevision: number;
   open(node: BinderNode | null): Promise<boolean>;
   close(): Promise<boolean>;
   discard(): void;
   update(document: RichTextDocument): void;
+  /** Explicit user save (Ctrl+S, "Guardar ahora"); also records a snapshot. */
   saveNow(): Promise<boolean>;
+  /** Records explicit-save snapshots for documents saved by another editor surface (scrivenings). */
+  recordExplicitSnapshots(nodeIds: string[]): Promise<void>;
+  /** Internal flush (autosave retry, visibility change); never records snapshots. */
+  flushPending(): Promise<boolean>;
   retry(): Promise<boolean>;
+  restoreSnapshot(snapshotId: string): Promise<boolean>;
   flushForClose(): boolean;
   hasPendingChanges(): boolean;
   getCursor(nodeId: string): EditorCursor | null;
@@ -38,6 +47,15 @@ export interface EditorWorkspace {
   reportContentError(message: string): void;
   clearContentError(): void;
 }
+
+type AutomaticSnapshotTrigger = "explicit-save" | "scene-close";
+
+const SNAPSHOT_CREATE_ERROR =
+  "No se pudo crear el snapshot de este documento. El contenido sí se guardó.";
+const SNAPSHOT_RESTORE_ERROR =
+  "No se pudo restaurar el snapshot. El documento no se ha modificado.";
+const SNAPSHOT_RESTORE_BLOCKED =
+  "Guarda los cambios pendientes antes de restaurar un snapshot.";
 
 async function flushUntilStable(
   controller: AutosaveController,
@@ -99,6 +117,8 @@ export function useEditorWorkspace({
   const [activeNodeId, setActiveNodeId] = useState<string | null>(null);
   const [document, setDocument] = useState<RichTextDocument | null>(null);
   const [contentError, setContentError] = useState<string | null>(null);
+  const [snapshotError, setSnapshotError] = useState<string | null>(null);
+  const [snapshotRevision, setSnapshotRevision] = useState(0);
 
   const apiRef = useRef(api);
   apiRef.current = api;
@@ -154,6 +174,27 @@ export function useEditorWorkspace({
     return run;
   }
 
+  /** Never throws: a failed snapshot must not block the document transition. */
+  async function recordAutomaticSnapshot(
+    nodeId: string,
+    trigger: AutomaticSnapshotTrigger,
+  ): Promise<void> {
+    try {
+      const snapshot = unwrapIpcResult(
+        await apiRef.current.createAutomaticDocumentSnapshot({
+          nodeId,
+          trigger,
+        }),
+      );
+      setSnapshotError(null);
+      if (snapshot !== null) {
+        setSnapshotRevision((revision) => revision + 1);
+      }
+    } catch {
+      setSnapshotError(SNAPSHOT_CREATE_ERROR);
+    }
+  }
+
   function openNode(node: BinderNode): Promise<boolean> {
     return enqueueTransition(async () => {
       const controller = controllerRef.current;
@@ -178,10 +219,14 @@ export function useEditorWorkspace({
         return false;
       }
 
+      const previousId = controller.getDocumentId();
       const flushed = await flushUntilStable(controller);
       if (!flushed || unserializableChangesRef.current) {
         // The previous document keeps its error state; do not switch.
         return false;
+      }
+      if (previousId !== null) {
+        await recordAutomaticSnapshot(previousId, "scene-close");
       }
 
       try {
@@ -208,9 +253,13 @@ export function useEditorWorkspace({
       if (unserializableChangesRef.current) {
         return false;
       }
+      const previousId = controller.getDocumentId();
       const flushed = await flushUntilStable(controller);
       if (!flushed || unserializableChangesRef.current) {
         return false;
+      }
+      if (previousId !== null) {
+        await recordAutomaticSnapshot(previousId, "scene-close");
       }
       try {
         controller.close();
@@ -270,17 +319,90 @@ export function useEditorWorkspace({
     return controller.flush();
   }
 
+  async function saveExplicitly(): Promise<boolean> {
+    const controller = controllerRef.current;
+    if (controller === null) {
+      return true;
+    }
+    const nodeId = controller.getDocumentId();
+    if (!(await controller.flush())) {
+      return false;
+    }
+    if (nodeId !== null) {
+      await recordAutomaticSnapshot(nodeId, "explicit-save");
+    }
+    return true;
+  }
+
+  async function recordExplicitSnapshots(nodeIds: string[]): Promise<void> {
+    for (const nodeId of nodeIds) {
+      await recordAutomaticSnapshot(nodeId, "explicit-save");
+    }
+  }
+
+  function restoreSnapshot(snapshotId: string): Promise<boolean> {
+    return enqueueTransition(async () => {
+      const controller = controllerRef.current;
+      if (controller === null || unserializableChangesRef.current) {
+        setSnapshotError(SNAPSHOT_RESTORE_BLOCKED);
+        return false;
+      }
+      const flushed = await flushUntilStable(controller);
+      if (!flushed || controller.hasPendingChanges()) {
+        setSnapshotError(SNAPSHOT_RESTORE_BLOCKED);
+        return false;
+      }
+
+      let restored: BinderNode;
+      try {
+        restored = unwrapIpcResult(
+          await apiRef.current.restoreDocumentSnapshot(snapshotId),
+        );
+      } catch {
+        setSnapshotError(SNAPSHOT_RESTORE_ERROR);
+        return false;
+      }
+      onNodeUpdatedRef.current(restored);
+      setSnapshotError(null);
+      setSnapshotRevision((revision) => revision + 1);
+
+      if (controller.getDocumentId() === restored.id) {
+        // Reopen so the editor shows the restored content instead of the stale draft.
+        controller.close();
+        try {
+          const restoredDocument = parseRichTextContent(restored.content);
+          controller.openDocument(
+            restored.id,
+            serializeRichTextContent(restoredDocument),
+          );
+          setDocument(restoredDocument);
+          setContentError(null);
+        } catch (error) {
+          setActiveNodeId(null);
+          setDocument(null);
+          setContentError(describeLoadError(error));
+        }
+      }
+      return true;
+    });
+  }
+
   return {
     activeNodeId,
     document,
     autosave,
     contentError,
+    snapshotError,
+    snapshotRevision,
     open: async (node) => (node === null ? closeDocument() : openNode(node)),
     close: closeDocument,
     discard: discardDocument,
     update: updateDocument,
-    saveNow: flushDocument,
+    saveNow: saveExplicitly,
+    recordExplicitSnapshots,
+    flushPending: flushDocument,
     retry: flushDocument,
+    restoreSnapshot,
     flushForClose: () =>
       !unserializableChangesRef.current &&
       (controllerRef.current?.flushForClose() ?? true),

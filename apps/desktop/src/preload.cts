@@ -19,6 +19,12 @@ const channels = {
   deleteBinderNode: "binder-node:delete",
   moveBinderNode: "binder-node:move",
   flushBinderContent: "binder-node:flush-content",
+  flushBinderMetadata: "binder-node:flush-metadata",
+  createDocumentSnapshot: "document-snapshot:create",
+  createAutomaticDocumentSnapshot: "document-snapshot:create-automatic",
+  listDocumentSnapshots: "document-snapshot:list",
+  getDocumentSnapshot: "document-snapshot:get",
+  restoreDocumentSnapshot: "document-snapshot:restore",
 } satisfies typeof IPC_CHANNELS;
 
 function invoke<Response>(
@@ -46,6 +52,21 @@ const shakespeareApi: ShakespeareApi = {
       channels.flushBinderContent,
       input,
     ) as IpcResult<BinderNode>,
+  flushBinderMetadata: (input) =>
+    ipcRenderer.sendSync(
+      channels.flushBinderMetadata,
+      input,
+    ) as IpcResult<BinderNode>,
+  createDocumentSnapshot: (input) =>
+    invoke(channels.createDocumentSnapshot, input),
+  createAutomaticDocumentSnapshot: (input) =>
+    invoke(channels.createAutomaticDocumentSnapshot, input),
+  listDocumentSnapshots: (nodeId) =>
+    invoke(channels.listDocumentSnapshots, { nodeId }),
+  getDocumentSnapshot: (snapshotId) =>
+    invoke(channels.getDocumentSnapshot, { snapshotId }),
+  restoreDocumentSnapshot: (snapshotId) =>
+    invoke(channels.restoreDocumentSnapshot, { snapshotId }),
 };
 
 contextBridge.exposeInMainWorld("shakespeare", shakespeareApi);
