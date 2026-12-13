@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
+import { countRichTextWords } from "@shakespeare/shared";
 import type {
   BinderNode,
   BinderSearchResult,
@@ -15,10 +16,13 @@ import {
 import {
   EditorPanel,
   EditorPreferenceStore,
+  FocusModeBar,
   ScriveningsPane,
+  buildScriveningsPlan,
   collectScriveningsDocuments,
   useEditorPreferences,
   useEditorWorkspace,
+  useFocusMode,
   type ScriveningsHandle,
 } from "./features/editor/index.js";
 import {
@@ -136,6 +140,42 @@ export function App() {
         : editor.document !== null
           ? editorNode
           : null;
+  // Scrivenings renders the folder's segments; an invalid segment is reported by ScriveningsPane.
+  const scriveningsPlan = useMemo(() => {
+    if (scriveningsFolderId === null) {
+      return null;
+    }
+    try {
+      return buildScriveningsPlan(nodes, scriveningsFolderId);
+    } catch {
+      return null;
+    }
+  }, [nodes, scriveningsFolderId]);
+  const scriveningsSegments =
+    scriveningsVisible && scriveningsPlan !== null
+      ? scriveningsPlan.segments
+      : null;
+  const focusAvailable =
+    section === "writing" &&
+    (scriveningsVisible
+      ? scriveningsSegments !== null && scriveningsSegments.length > 0
+      : editorNode !== null && editor.document !== null);
+  const focusWordCount =
+    scriveningsSegments !== null
+      ? scriveningsSegments.reduce(
+          (total, segment) => total + countRichTextWords(segment.document),
+          0,
+        )
+      : editor.document === null
+        ? 0
+        : countRichTextWords(editor.document);
+  const focusMode = useFocusMode({
+    available: focusAvailable,
+    blockedByOverlay: project !== null && isSearchOpen,
+    wordCount: focusWordCount,
+    preferences: editorPreferences,
+    onPreferencesChange: updateEditorPreferences,
+  });
   const inspector = useInspectorMetadata({
     api: window.shakespeare,
     node: inspectorNode,
@@ -497,6 +537,7 @@ export function App() {
   }
 
   const inspectorElement =
+    !focusMode.active &&
     inspectorOpen &&
     inspectorNode !== null &&
     inspector.snapshot.nodeId === inspectorNode.id ? (
@@ -548,7 +589,12 @@ export function App() {
       className={
         project === null
           ? "app-shell app-shell--projects"
-          : "app-shell app-shell--workspace"
+          : focusMode.active
+            ? "app-shell app-shell--workspace app-shell--focus"
+            : "app-shell app-shell--workspace"
+      }
+      data-focus-background={
+        focusMode.active ? focusMode.preferences.focusBackground : undefined
       }
     >
       {errorMessage !== null && (
@@ -838,26 +884,41 @@ export function App() {
                   {section === "writing" ? (
                     selectedNode?.kind === "folder" ? (
                       scriveningsFolderId === selectedNode.id ? (
-                        <ScriveningsPane
-                          api={window.shakespeare}
-                          focusedNodeId={scriveningsFocusedId}
-                          folder={selectedNode}
-                          nodes={nodes}
-                          onClose={() => void closeScrivenings()}
-                          onExplicitSave={(nodeIds) =>
-                            editor.recordExplicitSnapshots(nodeIds)
-                          }
-                          onFocusSegment={setScriveningsFocusedId}
-                          onNodeUpdated={handleEditorNodeUpdated}
-                          onToggleToolbar={() =>
-                            updateEditorPreferences({
-                              toolbarVisible: !editorPreferences.toolbarVisible,
-                            })
-                          }
-                          ref={scriveningsRef}
-                          toolbarVisible={editorPreferences.toolbarVisible}
-                          zoom={editorPreferences.zoom}
-                        />
+                        <>
+                          {focusMode.active && (
+                            <FocusModeBar
+                              cancelExit={focusMode.cancelExit}
+                              confirmExit={focusMode.confirmExit}
+                              exitPending={focusMode.exitPending}
+                              preferences={focusMode.preferences}
+                              progress={focusMode.progress}
+                              requestExit={focusMode.requestExit}
+                              sessionWords={focusMode.sessionWords}
+                              updatePreferences={focusMode.updatePreferences}
+                            />
+                          )}
+                          <ScriveningsPane
+                            api={window.shakespeare}
+                            focusedNodeId={scriveningsFocusedId}
+                            folder={selectedNode}
+                            nodes={nodes}
+                            onClose={() => void closeScrivenings()}
+                            onExplicitSave={(nodeIds) =>
+                              editor.recordExplicitSnapshots(nodeIds)
+                            }
+                            onFocusSegment={setScriveningsFocusedId}
+                            onNodeUpdated={handleEditorNodeUpdated}
+                            onToggleToolbar={() =>
+                              updateEditorPreferences({
+                                toolbarVisible:
+                                  !editorPreferences.toolbarVisible,
+                              })
+                            }
+                            ref={scriveningsRef}
+                            toolbarVisible={editorPreferences.toolbarVisible}
+                            zoom={editorPreferences.zoom}
+                          />
+                        </>
                       ) : (
                         <section
                           aria-labelledby="folder-overview-title"
@@ -918,6 +979,7 @@ export function App() {
                       <EditorPanel
                         autosave={editor.autosave}
                         document={editor.document}
+                        focusMode={focusMode}
                         initialCursor={editor.getCursor(editorNode.id)}
                         key={editorNode.id}
                         node={editorNode}

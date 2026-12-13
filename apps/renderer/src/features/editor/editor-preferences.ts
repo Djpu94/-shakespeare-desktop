@@ -1,4 +1,11 @@
-export interface EditorPreferences {
+import {
+  DEFAULT_FOCUS_PREFERENCES,
+  normalizeFocusBackground,
+  normalizeWordGoal,
+  type FocusPreferences,
+} from "./focus-mode.js";
+
+export interface EditorPreferences extends FocusPreferences {
   readonly zoom: number;
   readonly toolbarVisible: boolean;
 }
@@ -17,6 +24,7 @@ export const EDITOR_PREFERENCES_STORAGE_KEY =
 export const DEFAULT_EDITOR_PREFERENCES: EditorPreferences = {
   zoom: 100,
   toolbarVisible: true,
+  ...DEFAULT_FOCUS_PREFERENCES,
 };
 
 export function clampEditorZoom(zoom: number): number {
@@ -33,6 +41,14 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function definedFields(
+  patch: Partial<EditorPreferences>,
+): Partial<EditorPreferences> {
+  return Object.fromEntries(
+    Object.entries(patch).filter(([, value]) => value !== undefined),
+  ) as Partial<EditorPreferences>;
+}
+
 function readPreferences(value: unknown): EditorPreferences {
   if (!isRecord(value)) {
     return DEFAULT_EDITOR_PREFERENCES;
@@ -47,7 +63,23 @@ function readPreferences(value: unknown): EditorPreferences {
       ? value.toolbarVisible
       : DEFAULT_EDITOR_PREFERENCES.toolbarVisible;
 
-  return { zoom, toolbarVisible };
+  const focusParagraph =
+    typeof value.focusParagraph === "boolean"
+      ? value.focusParagraph
+      : DEFAULT_FOCUS_PREFERENCES.focusParagraph;
+  const focusConfirmExit =
+    typeof value.focusConfirmExit === "boolean"
+      ? value.focusConfirmExit
+      : DEFAULT_FOCUS_PREFERENCES.focusConfirmExit;
+
+  return {
+    zoom,
+    toolbarVisible,
+    focusBackground: normalizeFocusBackground(value.focusBackground),
+    focusParagraph,
+    focusWordGoal: normalizeWordGoal(value.focusWordGoal),
+    focusConfirmExit,
+  };
 }
 
 /**
@@ -72,10 +104,7 @@ export class EditorPreferenceStore {
   ): EditorPreferences {
     const all = this.readAll();
     const current = readPreferences(all[projectId]);
-    const next = readPreferences({
-      zoom: patch.zoom ?? current.zoom,
-      toolbarVisible: patch.toolbarVisible ?? current.toolbarVisible,
-    });
+    const next = readPreferences({ ...current, ...definedFields(patch) });
 
     all[projectId] = next;
     try {
