@@ -45,8 +45,15 @@ export {
 export {
   FICTION_ENTRY_KINDS,
   buildNarrativeOutline,
+  findMissingFictionLinks,
+  listCharactersAtLocation,
   listFictionEntries,
+  listPlotsLinkingCharacter,
+  listPlotsLinkingLocation,
+  readPlotLinks,
   type FictionEntryKind,
+  type FictionLinkNode,
+  type FictionLinks,
   type FictionNode,
   type NarrativeOutlineItem,
 } from "./fiction/fiction-structure.js";

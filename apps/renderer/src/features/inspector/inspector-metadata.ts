@@ -8,13 +8,19 @@ import {
   MAX_DOCUMENT_TAGS,
   createEmptyRichTextDocument,
   isEmptyRichTextDocument,
+  isFictionNodeKind,
   parseRichTextContent,
   serializeRichTextContent,
+  validateFictionFields,
   type BinderNode,
   type DocumentLabelColor,
   type DocumentStatus,
   type RichTextDocument,
 } from "@shakespeare/shared";
+import {
+  readFictionFields,
+  type FictionFieldsDraft,
+} from "../fiction/fiction-fields.js";
 
 export type NodeMetadata = BinderNode["metadata"];
 
@@ -25,6 +31,8 @@ export interface DocumentMetadataDraft {
   /** Serialized rich-text contract, or null when the notes are empty. */
   notes: string | null;
   tags: string[];
+  /** Kind-specific fields of fiction nodes; empty for other nodes. */
+  fields: FictionFieldsDraft;
 }
 
 export const DOCUMENT_STATUS_LABELS: Record<DocumentStatus, string> = {
@@ -58,6 +66,7 @@ const EMPTY_DRAFT: DocumentMetadataDraft = {
   labelColor: null,
   notes: null,
   tags: [],
+  fields: {},
 };
 
 function readField<T>(
@@ -80,8 +89,13 @@ function readField<T>(
  */
 export function readDocumentMetadataDraft(
   metadata: NodeMetadata,
+  kind?: BinderNode["kind"],
 ): DocumentMetadataDraft {
   return {
+    fields:
+      kind !== undefined && isFictionNodeKind(kind)
+        ? readFictionFields(kind, metadata)
+        : {},
     synopsis: readField(
       (value) => DocumentMetadataSchema.shape.synopsis.safeParse(value),
       metadata.synopsis,
@@ -133,6 +147,7 @@ export function buildDocumentMetadata(
 ): NodeMetadata {
   return {
     ...baseMetadata,
+    ...draft.fields,
     synopsis: draft.synopsis,
     status: draft.status,
     labelColor: draft.labelColor,
@@ -144,19 +159,26 @@ export function buildDocumentMetadata(
 /** Returns a Spanish user-facing message, or null when the draft is valid. */
 export function validateDocumentMetadataDraft(
   draft: DocumentMetadataDraft,
+  kind?: BinderNode["kind"],
 ): string | null {
-  const result = DocumentMetadataSchema.safeParse(
-    buildDocumentMetadata({}, draft),
-  );
-  if (result.success) {
-    return null;
+  const metadata = buildDocumentMetadata({}, draft);
+  const result = DocumentMetadataSchema.safeParse(metadata);
+  if (!result.success) {
+    const field = result.error.issues[0]?.path[0];
+    if (field === "synopsis") {
+      return `La sinopsis no puede superar ${MAX_DOCUMENT_SYNOPSIS_LENGTH} caracteres.`;
+    }
+    if (field === "tags") {
+      return `Hay etiquetas vacías, repetidas o más de ${MAX_DOCUMENT_TAGS} etiquetas.`;
+    }
+    return "El estado, la etiqueta o las notas no tienen un formato válido.";
   }
-  const field = result.error.issues[0]?.path[0];
-  if (field === "synopsis") {
-    return `La sinopsis no puede superar ${MAX_DOCUMENT_SYNOPSIS_LENGTH} caracteres.`;
+  if (
+    kind !== undefined &&
+    isFictionNodeKind(kind) &&
+    !validateFictionFields(kind, metadata).success
+  ) {
+    return "Algún campo de la ficha no tiene un formato válido.";
   }
-  if (field === "tags") {
-    return `Hay etiquetas vacías, repetidas o más de ${MAX_DOCUMENT_TAGS} etiquetas.`;
-  }
-  return "El estado, la etiqueta o las notas no tienen un formato válido.";
+  return null;
 }
