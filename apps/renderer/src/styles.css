@@ -182,7 +182,6 @@ p {
   font-size: 1.75rem;
 }
 
-
 .section-heading {
   display: flex;
   align-items: flex-start;
@@ -1391,7 +1390,6 @@ textarea {
   display: flex;
   justify-content: flex-end;
 }
-
 
 .folder-overview-actions {
   display: flex;

@@ -47,7 +47,9 @@ export const DocumentSnapshotListSchema = z.array(DocumentSnapshotSchema);
 export const NullableDocumentSnapshotSchema = DocumentSnapshotSchema.nullable();
 
 export type DocumentSnapshot = z.infer<typeof DocumentSnapshotSchema>;
-export type DocumentSnapshotDetail = z.infer<typeof DocumentSnapshotDetailSchema>;
+export type DocumentSnapshotDetail = z.infer<
+  typeof DocumentSnapshotDetailSchema
+>;
 export type DocumentSnapshotTrigger = z.infer<
   typeof DocumentSnapshotTriggerSchema
 >;

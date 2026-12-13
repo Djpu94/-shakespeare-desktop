@@ -30,11 +30,7 @@ import { SnapshotsPanel } from "./features/snapshots/SnapshotsPanel.js";
 import { getErrorMessage, unwrapIpcResult } from "./lib/ipc-result.js";
 
 type WorkspaceSection =
-  | "writing"
-  | "outliner"
-  | "characters"
-  | "places"
-  | "plot";
+  "writing" | "outliner" | "characters" | "places" | "plot";
 
 const outlinerWidthStore = new OutlinerColumnWidthStore(window.localStorage);
 type DialogState =
@@ -846,7 +842,9 @@ export function App() {
                             key={selectedNode.id}
                             nodes={nodes}
                             onNodesChange={handleNodesChange}
-                            onOpenNode={(node) => void handleBinderSelection(node)}
+                            onOpenNode={(node) =>
+                              void handleBinderSelection(node)
+                            }
                             projectId={project.id}
                           />
                         </section>
