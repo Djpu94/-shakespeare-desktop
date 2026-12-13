@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { ApplicationError } from "@shakespeare/domain";
 import {
   SqliteBinderNodeRepository,
+  SqliteBinderSearchRepository,
   SqliteDocumentSnapshotRepository,
   SqliteProjectRepository,
   openDatabase,
@@ -15,6 +16,8 @@ import {
   BinderNodeListSchema,
   BinderNodeIdRequestSchema,
   BinderNodeSchema,
+  BinderSearchRequestSchema,
+  BinderSearchResultListSchema,
   CreateAutomaticDocumentSnapshotSchema,
   CreateBinderNodeSchema,
   CreateManualDocumentSnapshotSchema,
@@ -139,6 +142,7 @@ function registerIpcHandlers(
   projectRepository: SqliteProjectRepository,
   binderNodeRepository: SqliteBinderNodeRepository,
   snapshotRepository: SqliteDocumentSnapshotRepository,
+  searchRepository: SqliteBinderSearchRepository,
 ): void {
   handleIpc(
     IPC_CHANNELS.getAppHealth,
@@ -243,6 +247,12 @@ function registerIpcHandlers(
     ({ snapshotId }) => snapshotRepository.get(snapshotId),
   );
   handleIpc(
+    IPC_CHANNELS.searchBinderNodes,
+    BinderSearchRequestSchema,
+    BinderSearchResultListSchema,
+    (input) => searchRepository.search(input),
+  );
+  handleIpc(
     IPC_CHANNELS.restoreDocumentSnapshot,
     DocumentSnapshotIdRequestSchema,
     BinderNodeSchema,
@@ -283,6 +293,7 @@ app
       new SqliteProjectRepository(database),
       binderNodeRepository,
       new SqliteDocumentSnapshotRepository(database, binderNodeRepository),
+      new SqliteBinderSearchRepository(database),
     );
     createWindow();
 

@@ -25,6 +25,7 @@ const channels = {
   listDocumentSnapshots: "document-snapshot:list",
   getDocumentSnapshot: "document-snapshot:get",
   restoreDocumentSnapshot: "document-snapshot:restore",
+  searchBinderNodes: "binder-node:search",
 } satisfies typeof IPC_CHANNELS;
 
 function invoke<Response>(
@@ -67,6 +68,7 @@ const shakespeareApi: ShakespeareApi = {
     invoke(channels.getDocumentSnapshot, { snapshotId }),
   restoreDocumentSnapshot: (snapshotId) =>
     invoke(channels.restoreDocumentSnapshot, { snapshotId }),
+  searchBinderNodes: (input) => invoke(channels.searchBinderNodes, input),
 };
 
 contextBridge.exposeInMainWorld("shakespeare", shakespeareApi);

@@ -17,6 +17,10 @@ import {
   type UpdateProjectInput,
 } from "./project.schema.js";
 import {
+  type BinderSearchRequest,
+  type BinderSearchResult,
+} from "./binder-search.schema.js";
+import {
   DocumentSnapshotIdSchema,
   type CreateAutomaticDocumentSnapshotInput,
   type CreateManualDocumentSnapshotInput,
@@ -43,6 +47,7 @@ export const IPC_CHANNELS = {
   listDocumentSnapshots: "document-snapshot:list",
   getDocumentSnapshot: "document-snapshot:get",
   restoreDocumentSnapshot: "document-snapshot:restore",
+  searchBinderNodes: "binder-node:search",
 } as const;
 
 export const AppHealthRequestSchema = z.object({}).strict();
@@ -147,4 +152,8 @@ export interface ShakespeareApi {
     snapshotId: string,
   ): Promise<IpcResult<DocumentSnapshotDetail>>;
   restoreDocumentSnapshot(snapshotId: string): Promise<IpcResult<BinderNode>>;
+  /** Full-text search over titles, content, synopses and notes of one project. */
+  searchBinderNodes(
+    input: BinderSearchRequest,
+  ): Promise<IpcResult<BinderSearchResult[]>>;
 }
