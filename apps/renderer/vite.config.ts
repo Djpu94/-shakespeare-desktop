@@ -2,7 +2,8 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 
-const CSP_META_PATTERN = /\s*<meta\s+http-equiv="Content-Security-Policy"[^>]*\/>/;
+const CSP_META_PATTERN =
+  /\s*<meta\s+http-equiv="Content-Security-Policy"[^>]*\/>/;
 
 /**
  * The dev server injects an inline React Refresh preamble that the strict CSP

@@ -2235,7 +2235,6 @@ textarea {
   cursor: pointer;
 }
 
-
 @media (max-width: 720px) {
   .outliner {
     padding: 1rem;
