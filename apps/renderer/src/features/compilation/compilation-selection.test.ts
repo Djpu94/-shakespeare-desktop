@@ -38,7 +38,9 @@ const nodes: BinderNode[] = [
 
 describe("flattenBinderTree", () => {
   it("returns depth-first rows in binder order", () => {
-    expect(flattenBinderTree(nodes).map((row) => [row.node.title, row.depth])).toEqual([
+    expect(
+      flattenBinderTree(nodes).map((row) => [row.node.title, row.depth]),
+    ).toEqual([
       ["Parte I", 0],
       ["Escena 1", 1],
       ["Escena 2", 1],

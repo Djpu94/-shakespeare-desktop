@@ -1,5 +1,11 @@
 import type { Page } from "@playwright/test";
-import type { BinderNode, Project } from "@shakespeare/shared";
+import { createEmptyNovelAssistantAnswers } from "@shakespeare/shared";
+import type {
+  BinderNode,
+  NovelAssistantAnswers,
+  NovelAssistantProgress,
+  Project,
+} from "@shakespeare/shared";
 
 export const SHAKESPEARE_MOCK_STORAGE_KEY = "shakespeare.e2e.state.v1";
 export const SHAKESPEARE_MOCK_FAIL_NEXT_MOVE_KEY =
@@ -9,8 +15,6 @@ export const SHAKESPEARE_MOCK_FAIL_NEXT_CONTENT_SAVE_KEY =
 export const SHAKESPEARE_MOCK_CONTENT_SAVE_DELAY_KEY =
   "shakespeare.e2e.content-save-delay";
 export const SHAKESPEARE_MOCK_WRITE_LOG_KEY = "shakespeare.e2e.write-log";
-export const SHAKESPEARE_MOCK_NOVEL_ASSISTANT_KEY =
-  "shakespeare.e2e.novel-assistant.v1";
 
 export interface ShakespeareMockContentWrite {
   readonly nodeId: string;
@@ -40,9 +44,9 @@ export async function installShakespeareMock(
       failNextContentSaveKey,
       contentSaveDelayKey,
       writeLogKey,
-      novelAssistantKey,
       seedProjects,
       seedNodes,
+      emptyNovelAssistantAnswers,
     }) => {
       interface MockProject {
         id: string;
@@ -143,41 +147,6 @@ export async function installShakespeareMock(
 
       function fail(code: string, message: string): MockFailure {
         return { ok: false, error: { code, message } };
-      }
-
-      function readNovelAssistantProgress(): Record<string, unknown> {
-        const raw = localStorage.getItem(novelAssistantKey);
-        return raw === null ? {} : (JSON.parse(raw) as Record<string, unknown>);
-      }
-
-      function writeNovelAssistantProgress(
-        projectId: string,
-        progress: Record<string, unknown>,
-      ): void {
-        const all = readNovelAssistantProgress();
-        all[projectId] = progress;
-        localStorage.setItem(novelAssistantKey, JSON.stringify(all));
-      }
-
-      function emptyNovelAssistantProgress(projectId: string) {
-        return {
-          projectId,
-          currentStep: 1,
-          answers: Object.fromEntries(
-            [
-              "premise",
-              "summary",
-              "characters",
-              "locations",
-              "themes",
-              "tone",
-              "synopsis",
-              "scenes",
-            ].map((key) => [key, ""]),
-          ),
-          generatedAt: null,
-          updatedAt: new Date(0).toISOString(),
-        };
       }
 
       function sortedSiblings(
@@ -465,24 +434,36 @@ export async function installShakespeareMock(
             "Snapshots are not available in the e2e mock.",
           ),
 
-        getNovelAssistant: async (projectId: string) =>
-          ok(
-            readNovelAssistantProgress()[projectId] ??
-              emptyNovelAssistantProgress(projectId),
-          ),
+        getNovelAssistant: async (projectId: string) => {
+          const saved = localStorage.getItem(
+            `${storageKey}.novel-assistant.${projectId}`,
+          );
+          const progress: NovelAssistantProgress =
+            saved === null
+              ? {
+                  projectId,
+                  currentStep: 1,
+                  answers: emptyNovelAssistantAnswers,
+                  generatedAt: null,
+                  updatedAt: now(),
+                }
+              : JSON.parse(saved);
+          return ok(progress);
+        },
         saveNovelAssistant: async (input: {
           projectId: string;
           currentStep: number;
-          answers: Record<string, string>;
+          answers: NovelAssistantAnswers;
         }) => {
-          const progress = {
-            projectId: input.projectId,
-            currentStep: input.currentStep,
-            answers: input.answers,
+          const progress: NovelAssistantProgress = {
+            ...input,
             generatedAt: null,
-            updatedAt: new Date().toISOString(),
+            updatedAt: now(),
           };
-          writeNovelAssistantProgress(input.projectId, progress);
+          localStorage.setItem(
+            `${storageKey}.novel-assistant.${input.projectId}`,
+            JSON.stringify(progress),
+          );
           return ok(progress);
         },
         previewNovelStructure: async () =>
@@ -656,9 +637,9 @@ export async function installShakespeareMock(
       failNextContentSaveKey: SHAKESPEARE_MOCK_FAIL_NEXT_CONTENT_SAVE_KEY,
       contentSaveDelayKey: SHAKESPEARE_MOCK_CONTENT_SAVE_DELAY_KEY,
       writeLogKey: SHAKESPEARE_MOCK_WRITE_LOG_KEY,
-      novelAssistantKey: SHAKESPEARE_MOCK_NOVEL_ASSISTANT_KEY,
       seedProjects: seed.projects ?? [],
       seedNodes: seed.nodes ?? [],
+      emptyNovelAssistantAnswers: createEmptyNovelAssistantAnswers(),
     },
   );
 }

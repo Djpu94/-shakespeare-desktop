@@ -406,7 +406,11 @@ interface NovelAssistantProposalCardProps {
 
 function countStructureNodes(node: NovelStructureNode): number {
   return (
-    1 + node.children.reduce((total, child) => total + countStructureNodes(child), 0)
+    1 +
+    node.children.reduce(
+      (total, child) => total + countStructureNodes(child),
+      0,
+    )
   );
 }
 
@@ -419,11 +423,14 @@ function NovelAssistantProposalCard({
   onEdit,
 }: NovelAssistantProposalCardProps) {
   return (
-    <section aria-labelledby="novel-assistant-proposal-title" className="proposal-card">
+    <section
+      aria-labelledby="novel-assistant-proposal-title"
+      className="proposal-card"
+    >
       <h4 id="novel-assistant-proposal-title">Propuesta de estructura</h4>
       <p className="proposal-card-scope">
-        Alcance: se crearán {nodeCount} nodos nuevos en el Binder. No se modifica
-        ningún nodo existente.
+        Alcance: se crearán {nodeCount} nodos nuevos en el Binder. No se
+        modifica ningún nodo existente.
       </p>
       <div className="proposal-card-actions">
         <button

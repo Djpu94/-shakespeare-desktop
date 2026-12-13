@@ -19,7 +19,10 @@ import type {
 const BULLET_REFERENCE = "shakespeare-bullets";
 const ORDERED_REFERENCE = "shakespeare-ordered";
 const CODE_FONT = "Courier New";
-const HEADING_LEVELS: Record<ManuscriptHeadingLevel, (typeof HeadingLevel)[keyof typeof HeadingLevel]> = {
+const HEADING_LEVELS: Record<
+  ManuscriptHeadingLevel,
+  (typeof HeadingLevel)[keyof typeof HeadingLevel]
+> = {
   1: HeadingLevel.HEADING_1,
   2: HeadingLevel.HEADING_2,
   3: HeadingLevel.HEADING_3,
@@ -29,7 +32,9 @@ const HEADING_LEVELS: Record<ManuscriptHeadingLevel, (typeof HeadingLevel)[keyof
 };
 
 /** Builds a DOCX file from the neutral model produced by the domain layer. */
-export async function createDocxBuffer(model: DocxDocumentModel): Promise<Buffer> {
+export async function createDocxBuffer(
+  model: DocxDocumentModel,
+): Promise<Buffer> {
   const children: Paragraph[] = [];
   let listInstance = 0;
 
@@ -122,7 +127,11 @@ function blockToParagraphs(
         new Paragraph({
           children: lines.map(
             (line, index) =>
-              new TextRun({ text: line, font: CODE_FONT, break: index > 0 ? 1 : 0 }),
+              new TextRun({
+                text: line,
+                font: CODE_FONT,
+                break: index > 0 ? 1 : 0,
+              }),
           ),
         }),
       ];

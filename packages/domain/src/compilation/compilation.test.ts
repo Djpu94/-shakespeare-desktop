@@ -38,7 +38,9 @@ function id(index: number): string {
 function paragraph(text: string): RichTextDocument {
   return {
     version: 1,
-    blocks: [{ type: "paragraph", content: [{ type: "text", text, marks: [] }] }],
+    blocks: [
+      { type: "paragraph", content: [{ type: "text", text, marks: [] }] },
+    ],
   };
 }
 
@@ -76,7 +78,12 @@ function sampleNodes(): BinderNode[] {
     node(3, { kind: "scene", title: "Escena 1", parentId: id(1), position: 0 }),
     node(4, { kind: "scene", title: "Vacío", position: 1, content: null }),
     node(5, { kind: "folder", title: "Parte II", position: 2 }),
-    node(6, { kind: "document", title: "Capítulo final", parentId: id(5), position: 0 }),
+    node(6, {
+      kind: "document",
+      title: "Capítulo final",
+      parentId: id(5),
+      position: 0,
+    }),
     node(7, { kind: "character", title: "Personaje", position: 3 }),
   ];
 }
@@ -85,7 +92,9 @@ describe("buildManuscript", () => {
   it("keeps hierarchical order and skips empty scenes and research nodes", () => {
     const manuscript = buildManuscript({ nodes: sampleNodes() });
 
-    expect(manuscript.entries.map((entry) => [entry.kind, entry.title])).toEqual([
+    expect(
+      manuscript.entries.map((entry) => [entry.kind, entry.title]),
+    ).toEqual([
       ["section", "Parte I"],
       ["chapter", "Escena 1"],
       ["chapter", "Escena 2"],
@@ -134,7 +143,9 @@ describe("buildManuscript", () => {
 
     expect(section?.headingLevel).toBe(1);
     expect(chapter?.headingLevel).toBe(2);
-    expect(toCompilationPreview(manuscript, "Mi novela").entries[1]).toMatchObject({
+    expect(
+      toCompilationPreview(manuscript, "Mi novela").entries[1],
+    ).toMatchObject({
       kind: "chapter",
       depth: 1,
       headingLevel: 2,
@@ -152,7 +163,11 @@ describe("buildManuscript", () => {
     );
 
     const corrupt = [
-      node(1, { kind: "scene", title: "Dañada", content: "{\"version\":1,\"blocks\":\"no es una lista\"}" }),
+      node(1, {
+        kind: "scene",
+        title: "Dañada",
+        content: '{"version":1,"blocks":"no es una lista"}',
+      }),
     ];
     expectApplicationError(
       () => buildManuscript({ nodes: corrupt }),
@@ -167,8 +182,12 @@ describe("format transforms", () => {
   it("renders a consolidated Markdown file with escaped text", () => {
     const markdown = renderMarkdownDocument(manuscript, METADATA);
 
-    expect(markdown.startsWith("# Mi novela\n\n*Ana Pérez*\n\n# Parte I")).toBe(true);
-    expect(markdown.indexOf("## Escena 1")).toBeLessThan(markdown.indexOf("## Escena 2"));
+    expect(markdown.startsWith("# Mi novela\n\n*Ana Pérez*\n\n# Parte I")).toBe(
+      true,
+    );
+    expect(markdown.indexOf("## Escena 1")).toBeLessThan(
+      markdown.indexOf("## Escena 2"),
+    );
     expect(markdown).toContain("Texto de Escena 1");
   });
 
@@ -189,15 +208,19 @@ describe("format transforms", () => {
       modifiedAt: NOW,
     });
     const paths = files.map((file) => file.path);
-    const opf = files.find((file) => file.path === "OEBPS/content.opf")?.content ?? "";
-    const nav = files.find((file) => file.path === "OEBPS/nav.xhtml")?.content ?? "";
+    const opf =
+      files.find((file) => file.path === "OEBPS/content.opf")?.content ?? "";
+    const nav =
+      files.find((file) => file.path === "OEBPS/nav.xhtml")?.content ?? "";
 
     expect(paths[0]).toBe("mimetype");
     expect(files[0]?.content).toBe("application/epub+zip");
     expect(paths).toContain("META-INF/container.xml");
     expect(opf).toContain('properties="nav"');
     expect(opf).toContain("<dc:language>es</dc:language>");
-    expect(opf).toContain('<meta property="dcterms:modified">2024-05-01T10:00:00Z</meta>');
+    expect(opf).toContain(
+      '<meta property="dcterms:modified">2024-05-01T10:00:00Z</meta>',
+    );
     expect(opf.match(/<itemref /g)).toHaveLength(manuscript.entries.length);
     expect(nav).toMatch(/<a href="page-001\.xhtml">Parte I<\/a><ol>/);
   });
@@ -214,10 +237,12 @@ describe("format transforms", () => {
     const model = buildDocxModel(manuscript, METADATA);
     const headings = model.blocks.filter((block) => block.type === "heading");
 
-    expect(headings.map((block) => (block.type === "heading" ? block.level : 0))).toEqual([
-      1, 2, 2, 1, 2,
-    ]);
-    expect(model.blocks.filter((block) => block.type === "pageBreak")).toHaveLength(4);
+    expect(
+      headings.map((block) => (block.type === "heading" ? block.level : 0)),
+    ).toEqual([1, 2, 2, 1, 2]);
+    expect(
+      model.blocks.filter((block) => block.type === "pageBreak"),
+    ).toHaveLength(4);
   });
 
   it("builds an empty-content-safe preview from the manuscript", () => {

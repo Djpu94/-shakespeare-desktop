@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "description": "Aplicación de escritorio para escribir y organizar proyectos.",
+  "homepage": "https://github.com/Djpu94/-shakespeare-desktop",
   "author": "Shakespeare",
   "desktopName": "shakespeare.desktop",
   "main": "dist/main.js",
@@ -94,7 +95,8 @@
       "syncDesktopName": true
     },
     "deb": {
-      "maintainer": "Daniel Perez"
+      "maintainer": "Daniel Perez",
+      "artifactName": "shakespeare_${version}_${arch}.${ext}"
     }
   }
 }

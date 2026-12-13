@@ -85,8 +85,8 @@ export function App() {
   const [project, setProject] = useState<Project | null>(null);
   const [nodes, setNodes] = useState<BinderNode[]>([]);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
-  const [themePreference, setThemePreference] = useState<ThemePreference>(
-    () => themeStore.read(),
+  const [themePreference, setThemePreference] = useState<ThemePreference>(() =>
+    themeStore.read(),
   );
   const [moreActionsOpen, setMoreActionsOpen] = useState(false);
 
@@ -866,7 +866,6 @@ export function App() {
                 )}
               </div>
             </div>
-
           </div>
 
           {settingsOpen && (
@@ -997,25 +996,26 @@ export function App() {
                             />
                           )}
                           <ScriveningsPane
-                          api={window.shakespeare}
-                          focusedNodeId={scriveningsFocusedId}
-                          folder={selectedNode}
-                          nodes={nodes}
-                          onClose={() => void closeScrivenings()}
-                          onExplicitSave={(nodeIds) =>
-                            editor.recordExplicitSnapshots(nodeIds)
-                          }
-                          onFocusSegment={setScriveningsFocusedId}
-                          onNodeUpdated={handleEditorNodeUpdated}
-                          onToggleToolbar={() =>
-                            updateEditorPreferences({
-                              toolbarVisible: !editorPreferences.toolbarVisible,
-                            })
-                          }
-                          ref={scriveningsRef}
-                          toolbarVisible={editorPreferences.toolbarVisible}
-                          zoom={editorPreferences.zoom}
-                        />
+                            api={window.shakespeare}
+                            focusedNodeId={scriveningsFocusedId}
+                            folder={selectedNode}
+                            nodes={nodes}
+                            onClose={() => void closeScrivenings()}
+                            onExplicitSave={(nodeIds) =>
+                              editor.recordExplicitSnapshots(nodeIds)
+                            }
+                            onFocusSegment={setScriveningsFocusedId}
+                            onNodeUpdated={handleEditorNodeUpdated}
+                            onToggleToolbar={() =>
+                              updateEditorPreferences({
+                                toolbarVisible:
+                                  !editorPreferences.toolbarVisible,
+                              })
+                            }
+                            ref={scriveningsRef}
+                            toolbarVisible={editorPreferences.toolbarVisible}
+                            zoom={editorPreferences.zoom}
+                          />
                         </>
                       ) : (
                         <section
@@ -1103,7 +1103,10 @@ export function App() {
                     ) : (
                       <>
                         {editor.contentError !== null && (
-                        <InlineAlert className="error-message" message={editor.contentError} />
+                          <InlineAlert
+                            className="error-message"
+                            message={editor.contentError}
+                          />
                         )}
                         <div className="empty-editor">
                           <h2>Tu manuscrito empieza aquí</h2>
@@ -1181,14 +1184,16 @@ export function App() {
           </div>
         ) : null}
       </dialog>
-      {project !== null && project.mode === "fiction" && isNovelAssistantOpen && (
-        <NovelAssistantDialog
-          key={project.id}
-          project={project}
-          onBinderChanged={reloadBinderNodes}
-          onClose={() => setIsNovelAssistantOpen(false)}
-        />
-      )}
+      {project !== null &&
+        project.mode === "fiction" &&
+        isNovelAssistantOpen && (
+          <NovelAssistantDialog
+            key={project.id}
+            project={project}
+            onBinderChanged={reloadBinderNodes}
+            onClose={() => setIsNovelAssistantOpen(false)}
+          />
+        )}
       {project !== null && isCompilationOpen && (
         <CompilationDialog
           key={project.id}

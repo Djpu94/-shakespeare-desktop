@@ -73,16 +73,16 @@ import type {
 } from "@shakespeare/shared";
 import { planNovelStructure } from "@shakespeare/domain";
 import { assertFictionMetadata } from "./fiction-metadata-guard.js";
-import { CompilationService, sanitizeFileName } from "./compilation/compilation-service.js";
+import {
+  CompilationService,
+  sanitizeFileName,
+} from "./compilation/compilation-service.js";
 import { renderPdfFromHtml } from "./compilation/render-pdf.js";
 import {
   isAllowedExternalUrl,
   isSameRendererDocument,
 } from "./navigation-policy.js";
-import {
-  UPDATE_ERROR,
-  UpdateService,
-} from "./updates/index.js";
+import { UPDATE_ERROR, UpdateService } from "./updates/index.js";
 
 const currentDirectory = dirname(fileURLToPath(import.meta.url));
 
@@ -524,18 +524,27 @@ function createUpdateService(): UpdateService {
     onError: logUpdateEvent,
   });
 
-  autoUpdater.on("checking-for-update", () => service.report({ type: "checking" }));
-  autoUpdater.on("update-available", (info: unknown) => service.reportAvailable(info));
-  autoUpdater.on("update-not-available", () => service.report({ type: "not-available" }));
+  autoUpdater.on("checking-for-update", () =>
+    service.report({ type: "checking" }),
+  );
+  autoUpdater.on("update-available", (info: unknown) =>
+    service.reportAvailable(info),
+  );
+  autoUpdater.on("update-not-available", () =>
+    service.report({ type: "not-available" }),
+  );
   autoUpdater.on("download-progress", (progress: { percent: number }) =>
     service.report({ type: "progress", percent: progress.percent }),
   );
-  autoUpdater.on("update-downloaded", (info: unknown) => service.reportDownloaded(info));
-  autoUpdater.on("error", () => service.report({ type: "error", error: UPDATE_ERROR }));
+  autoUpdater.on("update-downloaded", (info: unknown) =>
+    service.reportDownloaded(info),
+  );
+  autoUpdater.on("error", () =>
+    service.report({ type: "error", error: UPDATE_ERROR }),
+  );
 
   return service;
 }
-
 
 function createWindow(): void {
   const window = new BrowserWindow({
@@ -574,9 +583,11 @@ function createWindow(): void {
   });
 
   const windowSession = window.webContents.session;
-  windowSession.setPermissionRequestHandler((_webContents, _permission, callback) => {
-    callback(false);
-  });
+  windowSession.setPermissionRequestHandler(
+    (_webContents, _permission, callback) => {
+      callback(false);
+    },
+  );
   windowSession.setPermissionCheckHandler(() => false);
 
   void window.loadURL(rendererDocument);

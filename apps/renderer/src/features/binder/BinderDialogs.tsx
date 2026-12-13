@@ -101,7 +101,9 @@ export function BinderDeleteDialog({
             {getConsequenceText()} Esta acción no se puede deshacer y el
             contenido se eliminará del proyecto.
           </p>
-          {errorMessage !== null && <InlineAlert className="dialog-error" message={errorMessage} />}
+          {errorMessage !== null && (
+            <InlineAlert className="dialog-error" message={errorMessage} />
+          )}
           <div className="dialog-actions">
             <button
               className="secondary-button"
