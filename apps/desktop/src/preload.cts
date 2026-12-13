@@ -1,6 +1,7 @@
-import { contextBridge, ipcRenderer } from "electron";
+import { contextBridge, ipcRenderer, type IpcRendererEvent } from "electron";
 import {
   type BinderNode,
+  type CompilationProgress,
   type IPC_CHANNELS,
   type IpcResult,
   type ShakespeareApi,
@@ -26,6 +27,13 @@ const channels = {
   getDocumentSnapshot: "document-snapshot:get",
   restoreDocumentSnapshot: "document-snapshot:restore",
   searchBinderNodes: "binder-node:search",
+  getNovelAssistant: "novel-assistant:get",
+  saveNovelAssistant: "novel-assistant:save",
+  previewNovelStructure: "novel-assistant:preview",
+  generateNovelStructure: "novel-assistant:generate",
+  previewCompilation: "compilation:preview",
+  exportCompilation: "compilation:export",
+  compilationProgress: "compilation:progress",
 } satisfies typeof IPC_CHANNELS;
 
 function invoke<Response>(
@@ -69,6 +77,23 @@ const shakespeareApi: ShakespeareApi = {
   restoreDocumentSnapshot: (snapshotId) =>
     invoke(channels.restoreDocumentSnapshot, { snapshotId }),
   searchBinderNodes: (input) => invoke(channels.searchBinderNodes, input),
+  getNovelAssistant: (projectId) =>
+    invoke(channels.getNovelAssistant, { projectId }),
+  saveNovelAssistant: (input) => invoke(channels.saveNovelAssistant, input),
+  previewNovelStructure: (answers) =>
+    invoke(channels.previewNovelStructure, { answers }),
+  generateNovelStructure: (input) =>
+    invoke(channels.generateNovelStructure, input),
+  previewCompilation: (input) => invoke(channels.previewCompilation, input),
+  exportCompilation: (input) => invoke(channels.exportCompilation, input),
+  onCompilationProgress: (listener) => {
+    const handler = (_event: IpcRendererEvent, progress: CompilationProgress) =>
+      listener(progress);
+    ipcRenderer.on(channels.compilationProgress, handler);
+    return () => {
+      ipcRenderer.removeListener(channels.compilationProgress, handler);
+    };
+  },
 };
 
 contextBridge.exposeInMainWorld("shakespeare", shakespeareApi);

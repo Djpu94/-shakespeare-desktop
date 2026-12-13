@@ -3,5 +3,8 @@ export { SqliteProjectRepository } from "./sqlite-project-repository.js";
 export { SqliteBinderNodeRepository } from "./sqlite-binder-node-repository.js";
 export { SqliteDocumentSnapshotRepository } from "./sqlite-document-snapshot-repository.js";
 export { SqliteBinderSearchRepository } from "./sqlite-binder-search-repository.js";
+export { SqliteNovelAssistantRepository } from "./sqlite-novel-assistant-repository.js";
+export { createDocxBuffer } from "./compilation/create-docx-buffer.js";
+export { createEpubArchive } from "./compilation/create-epub-archive.js";
 export { migrateDatabase } from "./migrate-database.js";
 export { openDatabase } from "./open-database.js";

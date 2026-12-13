@@ -26,6 +26,33 @@ export {
   UpdateBinderNodeSchema,
 } from "./binder-node.schema.js";
 export {
+  COMPILATION_FORMATS,
+  COMPILATION_PROGRESS_STAGES,
+  CompilationExportResultSchema,
+  CompilationFormatSchema,
+  CompilationMetadataSchema,
+  CompilationPreviewSchema,
+  CompilationProgressSchema,
+  CompilationSelectionSchema,
+  ExportCompilationRequestSchema,
+  MAX_COMPILATION_NODE_IDS,
+  MarkdownLayoutSchema,
+  PreviewCompilationRequestSchema,
+} from "./compilation.schema.js";
+export type {
+  CompilationExportResult,
+  CompilationFormat,
+  CompilationMetadata,
+  CompilationPreview,
+  CompilationPreviewEntry,
+  CompilationProgress,
+  CompilationProgressStage,
+  CompilationSelection,
+  ExportCompilationRequest,
+  MarkdownLayout,
+  PreviewCompilationRequest,
+} from "./compilation.schema.js";
+export {
   DOCUMENT_LABEL_COLORS,
   DOCUMENT_STATUSES,
   DocumentLabelColorSchema,
@@ -77,6 +104,35 @@ export type {
   BinderSearchRequest,
   BinderSearchResult,
 } from "./binder-search.schema.js";
+export {
+  GenerateNovelStructureRequestSchema,
+  GetNovelAssistantRequestSchema,
+  MAX_NOVEL_ASSISTANT_LIST_ITEMS,
+  MAX_NOVEL_ASSISTANT_LIST_ITEM_LENGTH,
+  NOVEL_ASSISTANT_ANSWER_MAX_LENGTHS,
+  NOVEL_ASSISTANT_STEPS,
+  NOVEL_ASSISTANT_STEP_COUNT,
+  NovelAssistantAnswersSchema,
+  NovelAssistantProgressSchema,
+  NovelStructureGenerationResultSchema,
+  NovelStructureNodeSchema,
+  PreviewNovelStructureRequestSchema,
+  SaveNovelAssistantRequestSchema,
+  buildNovelAssistantMarkdown,
+  createEmptyNovelAssistantAnswers,
+  getNovelAssistantListItems,
+  getNovelAssistantStepPlainText,
+  validateNovelAssistantAnswers,
+} from "./novel-assistant.schema.js";
+export type {
+  NovelAssistantAnswerKey,
+  NovelAssistantAnswers,
+  NovelAssistantProgress,
+  NovelAssistantStepDefinition,
+  NovelAssistantValidationIssue,
+  NovelStructureGenerationResult,
+  NovelStructureNode,
+} from "./novel-assistant.schema.js";
 export {
   AppHealthRequestSchema,
   AppHealthResponseSchema,

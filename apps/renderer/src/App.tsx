@@ -37,14 +37,15 @@ import { OutlinerView } from "./features/outliner/OutlinerView.js";
 import { OutlinerColumnWidthStore } from "./features/outliner/outliner-model.js";
 import { SnapshotsPanel } from "./features/snapshots/SnapshotsPanel.js";
 import { GlobalSearchOverlay } from "./features/search/GlobalSearchOverlay.js";
+import { NovelAssistantDialog } from "./features/novel-assistant/NovelAssistantDialog.js";
+import { CompilationDialog } from "./features/compilation/CompilationDialog.js";
 import { getErrorMessage, unwrapIpcResult } from "./lib/ipc-result.js";
 
 type WorkspaceSection =
   "writing" | "outliner" | "characters" | "places" | "plot";
 
 const outlinerWidthStore = new OutlinerColumnWidthStore(window.localStorage);
-type DialogState =
-  { kind: "mode-change"; mode: ProjectMode } | { kind: "assistant" };
+type DialogState = { kind: "mode-change"; mode: ProjectMode };
 
 const MODE_LABELS: Record<ProjectMode, string> = {
   fiction: "Ficción",
@@ -80,6 +81,8 @@ export function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsMode, setSettingsMode] = useState<ProjectMode>("simple");
   const [section, setSection] = useState<WorkspaceSection>("writing");
+  const [isNovelAssistantOpen, setIsNovelAssistantOpen] = useState(false);
+  const [isCompilationOpen, setIsCompilationOpen] = useState(false);
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -379,6 +382,8 @@ export function App() {
       setSelectedNodeId(null);
       setScriveningsFolderId(null);
       setSettingsMode(persistedProject.mode);
+      setIsNovelAssistantOpen(false);
+      setIsCompilationOpen(false);
       setSettingsOpen(false);
       setSection("writing");
 
@@ -498,6 +503,16 @@ export function App() {
 
   function handleNodesChange(nextNodes: BinderNode[]) {
     setNodes(nextNodes);
+  }
+
+  async function reloadBinderNodes() {
+    if (project === null) {
+      return;
+    }
+    const loaded = unwrapIpcResult(
+      await window.shakespeare.listBinderNodes(project.id),
+    );
+    setNodes(loaded);
   }
 
   function handleEditorNodeUpdated(updated: BinderNode) {
@@ -757,11 +772,18 @@ export function App() {
                 <button
                   className="secondary-button"
                   type="button"
-                  onClick={() => setDialog({ kind: "assistant" })}
+                  onClick={() => setIsNovelAssistantOpen(true)}
                 >
                   Abrir asistente
                 </button>
               )}
+              <button
+                className="secondary-button"
+                type="button"
+                onClick={() => setIsCompilationOpen(true)}
+              >
+                Compilar
+              </button>
               <button
                 className="secondary-button"
                 type="button"
@@ -1088,26 +1110,26 @@ export function App() {
               </button>
             </div>
           </div>
-        ) : dialog?.kind === "assistant" ? (
-          <div className="dialog-content">
-            <h2 id="confirmation-title">Asistente de escritura</h2>
-            <p>
-              El punto de entrada del asistente está disponible en modo Ficción.
-              Sus herramientas se incorporarán próximamente.
-            </p>
-            <div className="dialog-actions">
-              <button
-                className="primary-button"
-                data-dialog-initial-focus
-                type="button"
-                onClick={() => setDialog(null)}
-              >
-                Entendido
-              </button>
-            </div>
-          </div>
         ) : null}
       </dialog>
+      {project !== null &&
+        project.mode === "fiction" &&
+        isNovelAssistantOpen && (
+          <NovelAssistantDialog
+            key={project.id}
+            project={project}
+            onBinderChanged={reloadBinderNodes}
+            onClose={() => setIsNovelAssistantOpen(false)}
+          />
+        )}
+      {project !== null && isCompilationOpen && (
+        <CompilationDialog
+          key={project.id}
+          project={project}
+          nodes={nodes}
+          onClose={() => setIsCompilationOpen(false)}
+        />
+      )}
     </main>
   );
 }

@@ -386,8 +386,39 @@ test("exposes formatting shortcuts and persists per-project zoom and toolbar pre
 
   await page.keyboard.press("Control+i");
   await page.keyboard.press("Control+u");
-  await expect(surfaceA.locator("em, i")).toHaveCount(1);
-  await expect(surfaceA.locator("u")).toHaveCount(1);
+  const formattedText = surfaceA.locator(
+    "strong.editor-italic.editor-underline",
+  );
+  await expect(formattedText).toHaveText("texto");
+  await expect(formattedText).toHaveCSS("font-style", "italic");
+  await expect(formattedText).toHaveCSS("text-decoration-line", "underline");
+  await expect(page.getByRole("button", { name: "Cursiva" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.getByRole("button", { name: "Subrayado" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect
+    .poll(async () => {
+      const content = (await getPersistedBinderNode(page, sceneId(1)))?.content;
+      return content === null || content === undefined
+        ? null
+        : JSON.parse(content);
+    })
+    .toMatchObject({
+      blocks: [
+        {
+          content: [
+            {
+              text: "texto",
+              marks: expect.arrayContaining(["bold", "italic", "underline"]),
+            },
+          ],
+        },
+      ],
+    });
 
   await selectTreeItem(page, "Escena B");
   const surfaceB = editorSurface(page, "Escena B");
@@ -415,7 +446,9 @@ test("exposes formatting shortcuts and persists per-project zoom and toolbar pre
   await surfaceE.click();
   await page.keyboard.type("const x = 1;");
   await page.keyboard.press("Control+Shift+E");
-  await expect(surfaceE.locator("pre")).toContainText("const x = 1;");
+  await expect(surfaceE.locator(".editor-code-block")).toContainText(
+    "const x = 1;",
+  );
   await expect(saveStatus(page)).toContainText(
     /Cambios sin guardar|Guardando…/,
   );
@@ -621,4 +654,28 @@ test("Inspector starts collapsed in narrow windows and opens as an overlay on de
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".inspector--overlay")).toBeVisible();
+});
+
+test("Markdown shortcuts create headings, lists and bold text", async ({
+  page,
+}) => {
+  const seed = createSeed("Markdown", [scene(1, "Escena A", 0, "")]);
+  await installShakespeareMock(page, seed);
+  await openSeededProject(page, "Markdown");
+
+  await selectTreeItem(page, "Escena A");
+  const surface = editorSurface(page, "Escena A");
+  await surface.click();
+  await page.keyboard.type("# Capítulo");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("- uno");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("**negrita**");
+
+  await expect(surface.locator("h1")).toContainText("Capítulo");
+  await expect(surface.locator("li")).toHaveCount(2);
+  await expect(surface.locator("li").first()).toContainText("uno");
+  await expect(surface.locator("li").last().locator("strong, b")).toContainText(
+    "negrita",
+  );
 });
