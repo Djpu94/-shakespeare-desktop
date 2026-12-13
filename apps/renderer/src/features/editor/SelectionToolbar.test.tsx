@@ -19,10 +19,7 @@ function Harness({ onCommand }: { onCommand(command: string): void }) {
   );
 }
 
-function stubSelection(
-  node: Node,
-  options: { collapsed: boolean },
-): void {
+function stubSelection(node: Node, options: { collapsed: boolean }): void {
   const selection = {
     isCollapsed: options.collapsed,
     rangeCount: options.collapsed ? 0 : 1,
@@ -60,7 +57,9 @@ describe("SelectionToolbar", () => {
     act(() => {
       document.dispatchEvent(new Event("selectionchange"));
     });
-    expect(screen.queryByRole("toolbar", { name: "Formato de la selección" })).toBeNull();
+    expect(
+      screen.queryByRole("toolbar", { name: "Formato de la selección" }),
+    ).toBeNull();
 
     stubSelection(paragraph, { collapsed: false });
     act(() => {
@@ -96,7 +95,9 @@ describe("SelectionToolbar", () => {
       document.dispatchEvent(new Event("selectionchange"));
     });
 
-    expect(screen.queryByRole("toolbar", { name: "Formato de la selección" })).toBeNull();
+    expect(
+      screen.queryByRole("toolbar", { name: "Formato de la selección" }),
+    ).toBeNull();
     outside.remove();
   });
 });
