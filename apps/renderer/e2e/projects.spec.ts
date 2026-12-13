@@ -58,10 +58,19 @@ test("creates projects, changes mode accessibly, and keeps manuscript content", 
   await page.getByRole("button", { name: "Personajes" }).click();
   await expect(page.getByRole("heading", { name: "Personajes" })).toBeVisible();
   await page.getByRole("button", { name: "Abrir asistente" }).click();
-  await expect(page.getByRole("dialog")).toContainText(
-    "Sus herramientas se incorporarán próximamente.",
+  const assistant = page.getByRole("dialog", { name: "Asistente de novela" });
+  await expect(
+    assistant.getByRole("heading", { name: "Premisa" }),
+  ).toBeVisible();
+  await assistant.getByLabel("Obligatorio. Respuesta").fill("Una premisa.");
+  await assistant.getByRole("button", { name: "Cerrar" }).click();
+  await expect(assistant).toHaveCount(0);
+  await page.getByRole("button", { name: "Abrir asistente" }).click();
+  await expect(assistant.getByLabel("Obligatorio. Respuesta")).toHaveValue(
+    "Una premisa.",
   );
-  await page.getByRole("button", { name: "Entendido" }).click();
+  await assistant.getByRole("button", { name: "Cerrar" }).click();
+  await expect(assistant).toHaveCount(0);
 
   await page.getByLabel("Modo de escritura").selectOption("simple");
   await page.getByRole("button", { name: "Cambiar modo" }).click();
