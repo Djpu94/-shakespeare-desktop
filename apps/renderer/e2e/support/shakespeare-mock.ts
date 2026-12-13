@@ -409,14 +409,23 @@ export async function installShakespeareMock(
           }),
 
         createDocumentSnapshot: async () =>
-          fail("INVALID_OPERATION", "Snapshots are not available in the e2e mock."),
+          fail(
+            "INVALID_OPERATION",
+            "Snapshots are not available in the e2e mock.",
+          ),
         createAutomaticDocumentSnapshot: async () =>
-          fail("INVALID_OPERATION", "Snapshots are not available in the e2e mock."),
+          fail(
+            "INVALID_OPERATION",
+            "Snapshots are not available in the e2e mock.",
+          ),
         listDocumentSnapshots: async () => ok([]),
         getDocumentSnapshot: async () =>
           fail("NOT_FOUND", "Snapshot was not found in the e2e mock."),
         restoreDocumentSnapshot: async () =>
-          fail("INVALID_OPERATION", "Snapshots are not available in the e2e mock."),
+          fail(
+            "INVALID_OPERATION",
+            "Snapshots are not available in the e2e mock.",
+          ),
 
         getNovelAssistant: async () =>
           fail("INVALID_OPERATION", "The novel assistant is not available in the e2e mock."),

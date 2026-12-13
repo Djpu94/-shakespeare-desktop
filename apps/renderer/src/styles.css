@@ -2545,7 +2545,9 @@ dialog::backdrop {
   color: var(--focus-fg);
 }
 
-.editor--focus .editor-surface:has([data-focus-current]) > *:not([data-focus-current]) {
+.editor--focus
+  .editor-surface:has([data-focus-current])
+  > *:not([data-focus-current]) {
   color: var(--focus-dim);
   transition: color 200ms ease;
 }
@@ -2646,7 +2648,9 @@ dialog::backdrop {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .editor--focus .editor-surface:has([data-focus-current]) > *:not([data-focus-current]) {
+  .editor--focus
+    .editor-surface:has([data-focus-current])
+    > *:not([data-focus-current]) {
     transition: none;
   }
 }
