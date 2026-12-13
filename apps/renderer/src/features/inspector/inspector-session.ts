@@ -107,7 +107,10 @@ export class InspectorMetadataSession {
       return;
     }
     this.draft = { ...this.draft, ...patch };
-    this.validationError = validateDocumentMetadataDraft(this.draft, document.kind);
+    this.validationError = validateDocumentMetadataDraft(
+      this.draft,
+      document.kind,
+    );
     if (this.validationError === null) {
       this.controller.update(JSON.stringify(this.draft));
     }

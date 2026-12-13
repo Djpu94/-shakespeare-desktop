@@ -87,7 +87,10 @@ test("creates one entry of each kind and edits its own fields", async ({
   await sections.getByRole("button", { name: "Personajes" }).click();
   await page.getByLabel("Nombre del personaje").fill("Ana");
   await page.getByRole("button", { name: "Crear", exact: true }).click();
-  await page.getByRole("list", { name: "Personajes" }).getByRole("button", { name: "Ana" }).click();
+  await page
+    .getByRole("list", { name: "Personajes" })
+    .getByRole("button", { name: "Ana" })
+    .click();
   await expect(
     page.getByRole("group", { name: "Ficha del personaje" }),
   ).toBeVisible();
@@ -97,7 +100,10 @@ test("creates one entry of each kind and edits its own fields", async ({
   await sections.getByRole("button", { name: "Lugares" }).click();
   await page.getByLabel("Nombre del lugar").fill("Puerto");
   await page.getByRole("button", { name: "Crear", exact: true }).click();
-  await page.getByRole("list", { name: "Lugares" }).getByRole("button", { name: "Puerto" }).click();
+  await page
+    .getByRole("list", { name: "Lugares" })
+    .getByRole("button", { name: "Puerto" })
+    .click();
   await expect(
     page.getByRole("group", { name: "Ficha del lugar" }),
   ).toBeVisible();
@@ -107,7 +113,10 @@ test("creates one entry of each kind and edits its own fields", async ({
   await sections.getByRole("button", { name: "Trama" }).click();
   await page.getByLabel("Nombre de la nota de trama").fill("Llegada");
   await page.getByRole("button", { name: "Crear", exact: true }).click();
-  await page.getByRole("list", { name: "Trama" }).getByRole("button", { name: "Llegada" }).click();
+  await page
+    .getByRole("list", { name: "Trama" })
+    .getByRole("button", { name: "Llegada" })
+    .click();
   await expect(
     page.getByRole("group", { name: "Ficha de la trama" }),
   ).toBeVisible();

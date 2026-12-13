@@ -17,7 +17,10 @@ export const PLOT_BEAT_TYPES = [
 ] as const;
 export const PLOT_BEAT_STATUSES = ["idea", "draft", "ready"] as const;
 
-const ShortTextSchema = z.string().max(MAX_FICTION_SHORT_TEXT_LENGTH).optional();
+const ShortTextSchema = z
+  .string()
+  .max(MAX_FICTION_SHORT_TEXT_LENGTH)
+  .optional();
 const TextSchema = z.string().max(MAX_FICTION_TEXT_LENGTH).optional();
 const LinkIdsSchema = z.array(z.uuid()).max(MAX_FICTION_LINKS).optional();
 

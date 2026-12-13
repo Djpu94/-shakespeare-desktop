@@ -28,7 +28,11 @@ describe("assertFictionMetadata", () => {
 
   it("accepts a plot whose links exist in the project", () => {
     expect(() =>
-      assertFictionMetadata("plot", { characterIds: [ANA] }, () => projectNodes),
+      assertFictionMetadata(
+        "plot",
+        { characterIds: [ANA] },
+        () => projectNodes,
+      ),
     ).not.toThrow();
   });
 });

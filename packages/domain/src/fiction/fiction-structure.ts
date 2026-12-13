@@ -58,7 +58,9 @@ function readIdList(value: unknown): string[] {
 }
 
 /** Character and location ids a plot note points to. Missing or malformed lists read as empty. */
-export function readPlotLinks(node: Pick<FictionLinkNode, "metadata">): FictionLinks {
+export function readPlotLinks(
+  node: Pick<FictionLinkNode, "metadata">,
+): FictionLinks {
   return {
     characterIds: readIdList(node.metadata.characterIds),
     locationIds: readIdList(node.metadata.locationIds),

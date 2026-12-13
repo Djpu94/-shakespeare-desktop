@@ -155,7 +155,9 @@ describe("FictionPanel", () => {
     const { api } = renderPanel({ section: "characters" });
 
     fireEvent.click(screen.getByRole("button", { name: "Ana" }));
-    expect(screen.getByRole("group", { name: "Ficha del personaje" })).toBeTruthy();
+    expect(
+      screen.getByRole("group", { name: "Ficha del personaje" }),
+    ).toBeTruthy();
     await settle();
     fireEvent.change(screen.getByLabelText("Edad"), {
       target: { value: "34" },
@@ -194,14 +196,13 @@ describe("FictionPanel", () => {
   it("shows plot fields and saves links to existing characters", async () => {
     const { api } = renderPanel({
       section: "plot",
-      nodes: [
-        ...NODES,
-        fictionNode(NEW_ID, "plot", "Boda", 2),
-      ],
+      nodes: [...NODES, fictionNode(NEW_ID, "plot", "Boda", 2)],
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Boda" }));
-    expect(screen.getByRole("group", { name: "Ficha de la trama" })).toBeTruthy();
+    expect(
+      screen.getByRole("group", { name: "Ficha de la trama" }),
+    ).toBeTruthy();
     await settle();
     fireEvent.click(screen.getByLabelText("Ana"));
 

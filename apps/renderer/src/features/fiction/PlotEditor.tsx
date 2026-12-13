@@ -61,7 +61,10 @@ function LinkPicker({
         </label>
       ))}
       {staleIds.length > 0 && (
-        <ul className="fiction-tag-list" aria-label={`${legend} no encontradas`}>
+        <ul
+          className="fiction-tag-list"
+          aria-label={`${legend} no encontradas`}
+        >
           {staleIds.map((id) => (
             <li className="fiction-tag" key={id}>
               Ficha eliminada
@@ -69,7 +72,9 @@ function LinkPicker({
                 className="fiction-tag-remove"
                 aria-label="Quitar vínculo con ficha eliminada"
                 type="button"
-                onClick={() => onChange(selectedIds.filter((item) => item !== id))}
+                onClick={() =>
+                  onChange(selectedIds.filter((item) => item !== id))
+                }
               >
                 ×
               </button>

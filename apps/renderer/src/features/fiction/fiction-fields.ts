@@ -59,18 +59,26 @@ function readField<T>(
   return result.success && result.data !== undefined ? result.data : fallback;
 }
 
-export function readCharacterFields(source: MetadataSource): CharacterFieldsDraft {
+export function readCharacterFields(
+  source: MetadataSource,
+): CharacterFieldsDraft {
   return {
     role: readField(CharacterFieldsSchema.shape.role, source.role, ""),
     age: readField(CharacterFieldsSchema.shape.age, source.age, ""),
-    appearance: readField(CharacterFieldsSchema.shape.appearance, source.appearance, ""),
+    appearance: readField(
+      CharacterFieldsSchema.shape.appearance,
+      source.appearance,
+      "",
+    ),
     goal: readField(CharacterFieldsSchema.shape.goal, source.goal, ""),
     flaw: readField(CharacterFieldsSchema.shape.flaw, source.flaw, ""),
     arc: readField(CharacterFieldsSchema.shape.arc, source.arc, ""),
   };
 }
 
-export function readLocationFields(source: MetadataSource): LocationFieldsDraft {
+export function readLocationFields(
+  source: MetadataSource,
+): LocationFieldsDraft {
   return {
     locationType: readField(
       LocationFieldsSchema.shape.locationType,
@@ -78,18 +86,42 @@ export function readLocationFields(source: MetadataSource): LocationFieldsDraft 
       null,
     ),
     era: readField(LocationFieldsSchema.shape.era, source.era, ""),
-    atmosphere: readField(LocationFieldsSchema.shape.atmosphere, source.atmosphere, ""),
-    importance: readField(LocationFieldsSchema.shape.importance, source.importance, ""),
+    atmosphere: readField(
+      LocationFieldsSchema.shape.atmosphere,
+      source.atmosphere,
+      "",
+    ),
+    importance: readField(
+      LocationFieldsSchema.shape.importance,
+      source.importance,
+      "",
+    ),
   };
 }
 
 export function readPlotFields(source: MetadataSource): PlotFieldsDraft {
   return {
     beatType: readField(PlotFieldsSchema.shape.beatType, source.beatType, null),
-    beatStatus: readField(PlotFieldsSchema.shape.beatStatus, source.beatStatus, null),
-    consequences: readField(PlotFieldsSchema.shape.consequences, source.consequences, ""),
-    characterIds: readField(PlotFieldsSchema.shape.characterIds, source.characterIds, []),
-    locationIds: readField(PlotFieldsSchema.shape.locationIds, source.locationIds, []),
+    beatStatus: readField(
+      PlotFieldsSchema.shape.beatStatus,
+      source.beatStatus,
+      null,
+    ),
+    consequences: readField(
+      PlotFieldsSchema.shape.consequences,
+      source.consequences,
+      "",
+    ),
+    characterIds: readField(
+      PlotFieldsSchema.shape.characterIds,
+      source.characterIds,
+      [],
+    ),
+    locationIds: readField(
+      PlotFieldsSchema.shape.locationIds,
+      source.locationIds,
+      [],
+    ),
   };
 }
 

@@ -152,7 +152,6 @@ export function FictionPanel({
     }
   }
 
-
   function select(node: BinderNode) {
     setErrorMessage(null);
     setConfirmingDelete(false);

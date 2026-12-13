@@ -68,15 +68,15 @@ describe("plot links", () => {
   ];
 
   it("lists the plot notes where a character appears", () => {
-    expect(listPlotsLinkingCharacter(nodes, ANA).map((item) => item.id)).toEqual(
-      ["p1", "p2"],
-    );
+    expect(
+      listPlotsLinkingCharacter(nodes, ANA).map((item) => item.id),
+    ).toEqual(["p1", "p2"]);
   });
 
   it("lists the characters present at a location through its plots", () => {
-    expect(listCharactersAtLocation(nodes, "v1").map((item) => item.id)).toEqual(
-      [ANA],
-    );
+    expect(
+      listCharactersAtLocation(nodes, "v1").map((item) => item.id),
+    ).toEqual([ANA]);
   });
 
   it("reports link ids that do not point to a node of the expected kind", () => {
