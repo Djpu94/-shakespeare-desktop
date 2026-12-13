@@ -43,7 +43,10 @@
       "builder-util-runtime": "9.7.0",
       "dmg-builder": "26.18.0",
       "electron-builder-squirrel-windows": "26.18.0",
-      "tar": "^7.5.22"
+      "cross-spawn": ">=7.1.0",
+      "follow-redirects": ">=1.16.2",
+      "joi": ">=18.3.1",
+      "tar": ">=8.0.0"
     }
   }
 }
